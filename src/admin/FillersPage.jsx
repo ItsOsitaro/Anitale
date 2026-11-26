@@ -225,7 +225,13 @@ export default function FillersPage() {
             <ul className="fl-cat-results">
               {catResults.map((item) => (
                 <li key={item.slug}>
-                  {item.cover && <img src={coverUrl(item.cover)} alt="" className="adm-thumb" />}
+                  {(item.image || item.cover) && (
+                    <img
+                      src={coverUrl(item.image || (item.cover.startsWith('/') ? item.cover : `/covers/${item.cover}`), 120)}
+                      alt=""
+                      className="adm-thumb"
+                    />
+                  )}
                   <div className="fl-cat-meta">
                     <strong>{item.title}</strong>
                     <small className="adm-muted">

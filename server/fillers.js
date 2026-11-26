@@ -6,6 +6,7 @@ import { SERVER_DIR } from './db.js';
 import { getBySlug } from './repo.js';
 import { requireAdmin } from './auth.js';
 import { tenraiGetRaw } from './tenrai.js';
+import { coverUrlFor } from './images.js';
 
 // Dedicated SQLite database for anime filler guides (`server/fillers.db`),
 // completely isolated from `server/data.db`.
@@ -107,6 +108,13 @@ export const parseEpisodeExpr = (expr) => {
   return [...nums].sort((a, b) => a - b);
 };
 
+const resolveCover = (cover, slug) => {
+  const raw = String(cover || '').trim();
+  if (!raw) return coverUrlFor(slug);
+  if (raw.startsWith('/covers/') || /^https?:\/\//i.test(raw)) return raw;
+  return `/covers/${raw.replace(/^\/+/, '')}`;
+};
+
 const shapeShow = (row, episodes = null) => {
   if (!row) return null;
   const out = {
@@ -114,7 +122,7 @@ const shapeShow = (row, episodes = null) => {
     malId: row.mal_id ?? null,
     title: row.title,
     titleFa: row.title_fa || '',
-    cover: row.cover || '',
+    cover: resolveCover(row.cover, row.slug),
     totalEpisodes: row.total_episodes,
     canonCount: row.canon_count,
     fillerCount: row.filler_count,
