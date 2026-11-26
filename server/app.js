@@ -998,10 +998,18 @@ export const createApp = () => {
     const q = String(req.query.q || '').trim();
     const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
     const page = Math.max(Number(req.query.page) || 1, 1);
+    const asciiDigits = q.replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+    const malHash = /^#(\d+)$/.exec(asciiDigits);
     const like = `%${q.replace(/[%_]/g, '')}%`;
     const conditions = [];
     const params = [];
-    if (q) { conditions.push("(title LIKE ? OR slug LIKE ?)"); params.push(like, like); }
+    if (malHash) {
+      conditions.push('mal_id = ?');
+      params.push(Number(malHash[1]));
+    } else if (q) {
+      conditions.push('(title LIKE ? OR slug LIKE ?)');
+      params.push(like, like);
+    }
     if (ANIME_FILTERS[req.query.filter]) conditions.push(ANIME_FILTERS[req.query.filter]);
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const order = ANIME_SORTS[req.query.sort] || ANIME_SORTS.updated;

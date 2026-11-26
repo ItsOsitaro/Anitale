@@ -70,6 +70,14 @@ const normalizeSearch = (text) => String(text || '')
   .replace(/\u200c/g, ' ')
   .trim();
 
+const parseMalHash = (text) => {
+  const ascii = String(text || '').trim()
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+  const m = /^#(\d+)$/.exec(ascii);
+  return m ? Number(m[1]) : null;
+};
+
 export const computeRanges = (episodes) => {
   const buckets = { canon: [], filler: [], mixed: [], recap: [] };
   for (const ep of episodes) {
@@ -303,10 +311,15 @@ export const registerFillerRoutes = (app, { writeLimiter }) => {
 
   // ---------- Admin routes (`/api/admin/x/catalog/fillers` -> catalog permission via adminGate) ----------
   app.get('/api/admin/x/catalog/fillers', requireAdmin, (req, res) => {
-    const q = normalizeSearch(req.query.q);
+    const rawQ = String(req.query.q || '').trim();
+    const malId = parseMalHash(rawQ);
+    const q = normalizeSearch(rawQ);
     const rows = fillersDb.prepare('SELECT * FROM filler_shows ORDER BY updated_at DESC').all();
     const items = rows
-      .filter((row) => !q || normalizeSearch(row.title).includes(q) || normalizeSearch(row.title_fa).includes(q) || normalizeSearch(row.slug).includes(q))
+      .filter((row) => {
+        if (malId !== null) return row.mal_id === malId;
+        return !q || normalizeSearch(row.title).includes(q) || normalizeSearch(row.title_fa).includes(q) || normalizeSearch(row.slug).includes(q);
+      })
       .map((row) => shapeShow(row));
     res.json({ items });
   });
