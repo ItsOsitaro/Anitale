@@ -48,6 +48,7 @@ import { registerExtrasRoutes } from './extras.js';
 import { registerPeopleRoutes } from './people.js';
 import { registerTopCharactersRoutes } from './topchars.js';
 import { registerMediaRoutes } from './media.js';
+import { registerFillerRoutes } from './fillers.js';
 import { registerStackRoutes } from './stacks.js';
 import { registerSuggestionRoutes } from './suggestions.js';
 import { registerApiV1 } from './api-v1.js';
@@ -1937,6 +1938,7 @@ app.delete('/api/admin/manga/:slug', requireAdmin, (req, res) => {
   registerPeopleRoutes(app);
   registerTopCharactersRoutes(app);
   registerMediaRoutes(app);
+  registerFillerRoutes(app, { writeLimiter });
   registerFranchiseRoutes(app);
   registerMissingRoutes(app, { requireAdmin, writeLimiter });
   registerHealthRoutes(app, { requireAdmin, writeLimiter });

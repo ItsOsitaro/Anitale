@@ -155,6 +155,13 @@ export const api = {
   usersRemove: (username) => request('DELETE', `/api/admin/users/${encodeURIComponent(username)}`),
   usersRemoveEntry: (username, mediaType, slug) => request('DELETE', `/api/admin/users/${encodeURIComponent(username)}/entries/${mediaType}/${encodeURIComponent(slug)}`),
   stats: () => request('GET', '/api/admin/stats'),
+  fillersList: (q = '') => request('GET', `/api/admin/x/catalog/fillers${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  fillersGet: (slug) => request('GET', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}`),
+  fillersFetch: (slug, overwrite = false) => request('POST', '/api/admin/x/catalog/fillers/fetch', { slug, overwrite }),
+  fillersInit: (slug, totalEpisodes) => request('POST', '/api/admin/x/catalog/fillers/init', { slug, totalEpisodes }),
+  fillersUpdate: (slug, body) => request('PUT', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}`, body),
+  fillersApplyRanges: (slug, kind, ranges) => request('POST', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}/apply-ranges`, { kind, ranges }),
+  fillersRemove: (slug) => request('DELETE', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}`),
 };
 
 // Starts a server-side bulk job and polls it until it finishes (a single long request would be cut by the CDN).

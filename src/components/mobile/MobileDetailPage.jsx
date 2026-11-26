@@ -5,6 +5,7 @@ import { FranchiseNav } from '../TitleExtras.jsx';
 import { QuickEpisode } from '@/components/QuickEpisode';
 import { FavoriteButton } from '../Favorites';
 import WatchOrder from '../WatchOrder';
+import FillerGuideLink from '../FillerGuideLink';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
@@ -219,6 +220,7 @@ export default function MobileDetailPage({
           ))}
         </ul>
       )}
+      <FillerGuideLink slug={item.slug} mediaType={mediaType} className="mobile-filler-link" />
 
       <div className="mobile-detail__stats" aria-label={t('statistics')}>
         {stats.map((stat) => (

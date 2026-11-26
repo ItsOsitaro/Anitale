@@ -60,6 +60,7 @@ import OnboardingPicker from '@/components/OnboardingPicker';
 import CommunityPicks from '@/components/CommunityPicks';
 import { companyHref, genreHref } from '@/lib/landing';
 import { coverUrl } from '@/lib/cover';
+import FillerGuideLink from '@/components/FillerGuideLink';
 
 const SearchPage = lazy(() => import('./searchPage.jsx'));
 const AuthPage = lazy(() => import('./userPages.jsx').then((m) => ({ default: m.AuthPage })));
@@ -78,6 +79,7 @@ const StacksBrowse = lazy(() => import('./stacksPages.jsx').then((m) => ({ defau
 const StackView = lazy(() => import('./stacksPages.jsx').then((m) => ({ default: m.StackView })));
 const CompanyPage = lazy(() => import('./companyPage.jsx'));
 const TopCharactersPage = lazy(() => import('./topCharactersPage.jsx'));
+const FillersPage = lazy(() => import('./fillersPage.jsx'));
 const PickPage = lazy(() => import('./pickPage.jsx'));
 const BrowsePage = lazy(() => import('./landingPages.jsx').then((m) => ({ default: m.BrowsePage })));
 const GenresIndex = lazy(() => import('./landingPages.jsx').then((m) => ({ default: m.GenresIndex })));
@@ -1278,6 +1280,7 @@ function DetailPage({ item, mediaType, theme, onThemeChange, pageData = null }) 
               </Button>
               <FavoriteButton kind={mediaType} refId={item.slug} className="detail-fav" />
               <QuickEpisode mediaType={mediaType} item={item} className="detail-quick-ep" />
+              <FillerGuideLink slug={item.slug} mediaType={mediaType} />
               {isSaved && (
                 <div className="detail-status-picker" role="radiogroup" aria-label={t('listStatusAria')}>
                   {listStatuses.map((status) => (
@@ -1605,6 +1608,8 @@ function AppRoutes({ theme, onThemeChange }) {
         <Route path="/producer/:name" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><CompanyPage kind="producer" /></WithHeader>} />
         <Route path="/magazine/:name" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><CompanyPage kind="magazine" /></WithHeader>} />
         <Route path="/top/characters" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><TopCharactersPage /></WithHeader>} />
+        <Route path="/fillers" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
+        <Route path="/fillers/:slug" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
         <Route path="/character/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="character" /></WithHeader>} />
         <Route path="/person/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="person" /></WithHeader>} />
         <Route path="/import-list" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><ImportListPage /></WithHeader>} />

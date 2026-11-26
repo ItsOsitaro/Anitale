@@ -1,0 +1,312 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useSiteLang } from './i18n.js';
+import { coverUrl } from '@/lib/cover';
+import { formatNumber } from '@/lib/digits';
+
+const KINDS = ['canon', 'filler', 'mixed', 'recap'];
+
+function PageBreadcrumb({ trail }) {
+  return (
+    <nav className="filler-crumb" aria-label="Breadcrumb">
+      {trail.map((step, i) => (
+        <React.Fragment key={step.label}>
+          {i > 0 && <span aria-hidden="true">/</span>}
+          {step.to ? <Link to={step.to}>{step.label}</Link> : <span>{step.label}</span>}
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+}
+
+function formatRangeList(ranges, lang, t) {
+  if (!ranges?.length) return '—';
+  return ranges
+    .map((r) => (r.start === r.end
+      ? formatNumber(r.start, lang, { useGrouping: false })
+      : t('fillersRangeSpan', {
+          from: formatNumber(r.start, lang, { useGrouping: false }),
+          to: formatNumber(r.end, lang, { useGrouping: false }),
+        })))
+    .join(lang === 'fa' ? '، ' : ', ');
+}
+
+function StackedBar({ show }) {
+  const total = show.totalEpisodes || 0;
+  if (!total) return null;
+  const pct = (n) => `${((n / total) * 100).toFixed(2)}%`;
+  return (
+    <div className="fl-bar" aria-hidden="true">
+      {show.canonCount > 0 && <span className="is-canon" style={{ width: pct(show.canonCount) }} />}
+      {show.mixedCount > 0 && <span className="is-mixed" style={{ width: pct(show.mixedCount) }} />}
+      {show.recapCount > 0 && <span className="is-recap" style={{ width: pct(show.recapCount) }} />}
+      {show.fillerCount > 0 && <span className="is-filler" style={{ width: pct(show.fillerCount) }} />}
+    </div>
+  );
+}
+
+function FillersIndex() {
+  const { lang, t } = useSiteLang();
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState('recent');
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    document.title = `${t('fillersTitle')} ${t('pageTitles').suffix}`;
+  }, [t]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(false);
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({ sort });
+      if (q.trim()) params.set('q', q.trim());
+      fetch(`/api/fillers?${params.toString()}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP'))))
+        .then((data) => {
+          if (!cancelled) setItems(data?.items || []);
+        })
+        .catch(() => {
+          if (!cancelled) setError(true);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, 180);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [q, sort]);
+
+  return (
+    <main className="page-shell fillers-page">
+      <PageBreadcrumb trail={[{ to: '/', label: t('breadcrumbHome') }, { label: t('fillersNav') }]} />
+
+      <header className="section-head fillers-head">
+        <div>
+          <span className="eyebrow">{t('fillersEyebrow')}</span>
+          <h1>{t('fillersTitle')}</h1>
+          <p className="lead">{t('fillersLead')}</p>
+        </div>
+      </header>
+
+      <div className="fillers-toolbar">
+        <div className="fillers-search-box">
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('fillersSearchPh')}
+            aria-label={t('fillersSearchPh')}
+          />
+          {q && (
+            <button type="button" className="fillers-clear" onClick={() => setQ('')} aria-label={t('searchClear')}>
+              ×
+            </button>
+          )}
+        </div>
+        <label className="fillers-sort">
+          <span>{t('fillersSortLabel')}</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="recent">{t('fillersSort_recent')}</option>
+            <option value="percent_desc">{t('fillersSort_percent_desc')}</option>
+            <option value="percent_asc">{t('fillersSort_percent_asc')}</option>
+            <option value="title">{t('fillersSort_title')}</option>
+          </select>
+        </label>
+      </div>
+
+      {loading ? (
+        <p className="fillers-state">{t('loading')}</p>
+      ) : error ? (
+        <p className="fillers-state">{t('fillersLoadError')}</p>
+      ) : items.length === 0 ? (
+        <p className="fillers-state">{q ? t('fillersNoMatch') : t('fillersEmpty')}</p>
+      ) : (
+        <div className="fillers-grid">
+          {items.map((item) => (
+            <Link key={item.slug} to={`/fillers/${encodeURIComponent(item.slug)}`} className="filler-card">
+              <div className="filler-card__top">
+                {item.cover && (
+                  <img
+                    className="filler-card__cover"
+                    src={coverUrl(item.cover, 240)}
+                    alt={item.titleFa || item.title}
+                    loading="lazy"
+                  />
+                )}
+                <div className="filler-card__meta">
+                  <strong dir="auto">{lang === 'fa' && item.titleFa ? item.titleFa : item.title}</strong>
+                  {lang === 'fa' && item.titleFa && item.titleFa !== item.title && (
+                    <small dir="ltr">{item.title}</small>
+                  )}
+                  <div className="filler-card__badges">
+                    <span className="filler-pct">{t('fillersPctBadge', { pct: formatNumber(item.fillerPercent, lang) })}</span>
+                    <span>{t('fillersTotalEps', { n: formatNumber(item.totalEpisodes, lang) })}</span>
+                  </div>
+                </div>
+              </div>
+              <StackedBar show={item} />
+              <div className="filler-card__summary">
+                <span>
+                  <b>{t('flKind_filler')}:</b>{' '}
+                  {formatRangeList(item.ranges?.filler?.slice(0, 4), lang, t)}
+                  {(item.ranges?.filler?.length || 0) > 4 ? ' …' : ''}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
+
+function FillerDetail({ slug }) {
+  const { lang, t } = useSiteLang();
+  const [show, setShow] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [filter, setFilter] = useState('all');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    fetch(`/api/fillers/${encodeURIComponent(slug)}`)
+      .then((r) => {
+        if (r.status === 404) { setNotFound(true); return null; }
+        return r.ok ? r.json() : Promise.reject(new Error('HTTP'));
+      })
+      .then((data) => {
+        if (!cancelled && data?.show) {
+          setShow(data.show);
+          const name = lang === 'fa' && data.show.titleFa ? data.show.titleFa : data.show.title;
+          document.title = `${t('fillersDetailDocTitle', { title: name })} ${t('pageTitles').suffix}`;
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setNotFound(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [slug, lang, t]);
+
+  const filteredEpisodes = useMemo(() => {
+    if (!show?.episodes) return [];
+    if (filter === 'all') return show.episodes;
+    return show.episodes.filter((ep) => ep.kind === filter);
+  }, [show, filter]);
+
+  if (loading) {
+    return <main className="page-shell fillers-page"><p className="fillers-state">{t('loading')}</p></main>;
+  }
+  if (notFound || !show) {
+    return (
+      <main className="page-shell fillers-page">
+        <PageBreadcrumb trail={[{ to: '/', label: t('breadcrumbHome') }, { to: '/fillers', label: t('fillersNav') }, { label: t('fillersNotFound') }]} />
+        <p className="fillers-state">{t('fillersNotFound')}</p>
+        <p className="fillers-state"><Link className="btn-inline" to="/fillers">{t('fillersBackAll')}</Link></p>
+      </main>
+    );
+  }
+
+  const displayName = lang === 'fa' && show.titleFa ? show.titleFa : show.title;
+  const note = lang === 'fa' ? (show.notesFa || show.notesEn) : (show.notesEn || show.notesFa);
+
+  return (
+    <main className="page-shell fillers-page">
+      <PageBreadcrumb trail={[
+        { to: '/', label: t('breadcrumbHome') },
+        { to: '/fillers', label: t('fillersNav') },
+        { label: displayName },
+      ]} />
+
+      <section className="filler-hero">
+        {show.cover && (
+          <img className="filler-hero__cover" src={coverUrl(show.cover, 360)} alt={displayName} />
+        )}
+        <div className="filler-hero__body">
+          <h1 dir="auto">{displayName}</h1>
+          {displayName !== show.title && <p className="filler-hero__en" dir="ltr">{show.title}</p>}
+
+          <div className="filler-stats">
+            <div><strong>{formatNumber(show.fillerPercent, lang)}٪</strong><span>{t('fillersPctLabel')}</span></div>
+            <div><strong>{formatNumber(show.totalEpisodes, lang)}</strong><span>{t('fillersTotalLabel')}</span></div>
+            <div className="is-canon"><strong>{formatNumber(show.canonCount, lang)}</strong><span>{t('flKind_canon')}</span></div>
+            <div className="is-filler"><strong>{formatNumber(show.fillerCount, lang)}</strong><span>{t('flKind_filler')}</span></div>
+            {show.mixedCount > 0 && (
+              <div className="is-mixed"><strong>{formatNumber(show.mixedCount, lang)}</strong><span>{t('flKind_mixed')}</span></div>
+            )}
+            {show.recapCount > 0 && (
+              <div className="is-recap"><strong>{formatNumber(show.recapCount, lang)}</strong><span>{t('flKind_recap')}</span></div>
+            )}
+          </div>
+
+          <StackedBar show={show} />
+
+          {note && <p className="filler-note">{note}</p>}
+
+          <div className="filler-hero__links">
+            <Link className="btn-primary-link" to={`/anime/${encodeURIComponent(show.slug)}`}>{t('fillersOpenAnime')}</Link>
+            <Link className="btn-outline-link" to="/fillers">{t('fillersBackAll')}</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="filler-ranges-grid" aria-label={t('fillersRangesHead')}>
+        {KINDS.map((kind) => {
+          const list = show.ranges?.[kind] || [];
+          if (list.length === 0 && kind !== 'filler' && kind !== 'canon') return null;
+          return (
+            <div key={kind} className={`filler-range-box is-${kind}`}>
+              <h2>{t(`flKind_${kind}`)}</h2>
+              <p>{formatRangeList(list, lang, t)}</p>
+            </div>
+          );
+        })}
+      </section>
+
+      <section className="filler-episodes-section">
+        <div className="filler-ep-bar">
+          <h2>{t('fillersEpListHead')}</h2>
+          <div className="filler-ep-tabs" role="tablist">
+            {['all', ...KINDS].map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={filter === k}
+                className={`filler-ep-tab${filter === k ? ' is-active' : ''}`}
+                onClick={() => setFilter(k)}
+              >
+                {k === 'all' ? t('fillersFilterAll') : t(`flKind_${k}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <ul className="filler-ep-list">
+          {filteredEpisodes.map((ep) => (
+            <li key={ep.number} className={`filler-ep-row is-${ep.kind}`}>
+              <span className="filler-ep-num">{formatNumber(ep.number, lang, { useGrouping: false })}</span>
+              <div className="filler-ep-main">
+                <strong dir="auto">{(lang === 'fa' && ep.titleFa) ? ep.titleFa : (ep.title || t('fillersEpFallback', { n: formatNumber(ep.number, lang, { useGrouping: false }) }))}</strong>
+                {ep.aired && <small dir="ltr">{ep.aired}</small>}
+              </div>
+              <span className={`filler-kind-pill is-${ep.kind}`}>{t(`flKind_${ep.kind}`)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}
+
+export default function FillersPage() {
+  const { slug } = useParams();
+  return slug ? <FillerDetail slug={slug} /> : <FillersIndex />;
+}

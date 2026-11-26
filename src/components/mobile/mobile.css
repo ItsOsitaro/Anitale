@@ -2728,4 +2728,17 @@
   .mobile-detail .dx-chips { margin-block-end: 8px; }
   .mobile-detail .dx-sub { margin-block: 14px 8px; }
   .mobile-detail .dx-folds { border-block-start: 1px solid var(--border); }
+  .mobile-filler-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: 8px 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 13px;
+    font-weight: 700;
+  }
 }

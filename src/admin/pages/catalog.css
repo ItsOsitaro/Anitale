@@ -31,3 +31,29 @@ fieldset.adm-card:disabled { opacity: .85; }
 .tag-count { font-weight: 500; }
 .adm-tag { max-width: 100%; overflow-wrap: anywhere; }
 .adm-tags:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* Fillers admin */
+.fl-admin { display: grid; gap: 14px; }
+.fl-fetch-card { display: grid; gap: 10px; }
+.fl-cat-results { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.fl-cat-results li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-2); }
+.fl-cat-meta { display: grid; gap: 2px; flex: 1; min-width: 180px; }
+.fl-manual-init { display: flex; gap: 6px; align-items: center; }
+.fl-manual-init input { width: 96px; }
+.fl-layout { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.fl-show-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; max-height: 620px; overflow-y: auto; }
+.fl-show-list li.is-active .fl-show-btn { border-color: var(--accent); background: var(--accent-soft); }
+.fl-show-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: inherit; text-align: start; cursor: pointer; font: inherit; }
+.fl-show-btn:hover { border-color: var(--ink-3); }
+.fl-show-info { display: grid; gap: 2px; min-width: 0; }
+.fl-show-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-editor { display: grid; gap: 14px; }
+.fl-editor-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.fl-editor-head h2 { margin: 0 0 2px; }
+.fl-notes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fl-ep-table-wrap { max-height: 520px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.fl-ep-table td select { min-width: 130px; }
+@media (max-width: 820px) {
+  .fl-layout { grid-template-columns: 1fr; }
+  .fl-notes-grid { grid-template-columns: 1fr; }
+}

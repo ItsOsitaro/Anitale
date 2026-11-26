@@ -9,6 +9,7 @@ import AnimeForm from './AnimeForm.jsx';
 import SiteUsers from './SiteUsers.jsx';
 import Schedule from './Schedule.jsx';
 import MangaList from './MangaList.jsx';
+import FillersPage from './FillersPage.jsx';
 import BulkImport from './BulkImport.jsx';
 import QuickAdd from './QuickAdd.jsx';
 import MissingTitles from './MissingTitles.jsx';
@@ -129,6 +130,7 @@ const NAV = [
     items: [
       { to: '/admin/anime', icon: IconFilm, key: 'titles', perm: 'catalog' },
       { to: '/admin/manga', icon: IconBook, key: 'mangaNav', perm: 'catalog' },
+      { to: '/admin/fillers', icon: IconCheckList, key: 'fillersNav', perm: 'catalog' },
     ],
   },
   {
@@ -201,6 +203,7 @@ const titleFor = (pathname) => {
   if (pathname.startsWith('/admin/translate/review')) return 'reviewNav';
   if (pathname.startsWith('/admin/translate')) return 'translateNav';
   if (pathname.startsWith('/admin/manga')) return 'mangaNav';
+  if (pathname.startsWith('/admin/fillers')) return 'fillersNav';
   if (pathname.startsWith('/admin/edit')) return 'editAnime';
   if (pathname.startsWith('/admin/new')) return 'newAnime';
   return 'dashNav';
@@ -448,6 +451,7 @@ export default function AdminApp({ theme, onThemeChange }) {
                 <Route path="new" element={guard('catalog', <AnimeForm key="new" />)} />
                 <Route path="edit/:slug" element={guard('catalog', <AnimeForm key="edit" />)} />
                 <Route path="manga" element={guard('catalog', <MangaList />)} />
+                <Route path="fillers" element={guard('catalog', <FillersPage />)} />
                 <Route path="schedule" element={guard('catalog', <Schedule />)} />
                 <Route path="quick-add" element={guard('import', <QuickAdd />)} />
                 <Route path="bulk-import" element={guard('import', <BulkImport />)} />
