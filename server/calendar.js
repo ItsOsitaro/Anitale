@@ -54,6 +54,8 @@ export const buildCalendar = (userId, now = Date.now()) => {
   for (const row of rows) {
     const start = lastAirTime(row.airing_day, broadcastOf(row.information), now);
     if (start == null) continue; // no broadcast time known: it cannot be placed on a calendar
+    const seo = (String(row.title || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')) || 'title';
+    const itemUrl = `${siteUrl()}/anime/${row.mal_id ? `${row.mal_id}/${seo}` : row.slug}`;
     lines.push(
       'BEGIN:VEVENT',
       `UID:${row.mal_id || row.slug}@anitale`,
@@ -62,8 +64,8 @@ export const buildCalendar = (userId, now = Date.now()) => {
       'DURATION:PT30M',
       'RRULE:FREQ=WEEKLY',
       `SUMMARY:${esc(`📺 ${row.title}`)}`,
-      `DESCRIPTION:${esc(`قسمت جدید در ژاپن پخش می‌شود.\n${siteUrl()}/anime/${row.slug}`)}`,
-      `URL:${siteUrl()}/anime/${row.slug}`,
+      `DESCRIPTION:${esc(`قسمت جدید در ژاپن پخش می‌شود.\n${itemUrl}`)}`,
+      `URL:${itemUrl}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(row.title)}`, 'TRIGGER:PT0M', 'END:VALARM',
       'END:VEVENT',
     );

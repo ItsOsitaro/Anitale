@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { seoTitle } from './catalog.js';
 import { isSensitive, rankCatalog, useShowSensitive } from './lib/catalog-rules.js';
 import { extraTitles, requestTitles, subscribeTitles, titleSettled, titlesVersion } from './lib/title-cache.js';
 
@@ -49,20 +50,28 @@ export const useEnsureTitles = (type, slugs = [], malIds = []) => {
   }, [type, key]);
 };
 
-// One title from a URL param (slug or MAL id); `loading` stays true until the server answered.
-export const useResolvedTitle = (type, idOrSlug) => {
+// One title from a URL param: `/:type/:malId/:seoTitle` when the entry has a MAL id,
+// or `/:type/:slug` only when it has no MAL id. Any other combination returns null (404).
+export const useResolvedTitle = (type, idOrSlug, urlTitle = '') => {
   const items = useCatalogOf(type);
   useTitlesVersion();
   const idMatch = /^(\d+)$/.exec(idOrSlug || '');
   let item = idMatch ? items.find((entry) => String(entry.malId) === idMatch[1]) || null : null;
-  if (!item) item = items.find((entry) => entry.slug === idOrSlug) || null;
+  if (!item && !idMatch) item = items.find((entry) => entry.slug === idOrSlug) || null;
   useEffect(() => {
     if (item || !idOrSlug) return;
-    requestTitles(type, { slugs: [idOrSlug], malIds: idMatch ? [idMatch[1]] : [] });
+    requestTitles(type, { slugs: idMatch ? [] : [idOrSlug], malIds: idMatch ? [idMatch[1]] : [] });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, idOrSlug, Boolean(item)]);
-  const answered = titleSettled(type, 'slug', idOrSlug) && (!idMatch || titleSettled(type, 'mal', idMatch[1]));
-  return { item, loading: !item && Boolean(idOrSlug) && !answered };
+  const answered = idMatch ? titleSettled(type, 'mal', idMatch[1]) : titleSettled(type, 'slug', idOrSlug);
+  const loading = !item && Boolean(idOrSlug) && !answered;
+  if (item) {
+    const valid = idMatch
+      ? urlTitle === seoTitle(item.title)
+      : !item.malId && !urlTitle;
+    if (!valid) item = null;
+  }
+  return { item, loading };
 };
 
 // What discovery pages (home, rankings, seasons, schedule, search) show: the catalog without

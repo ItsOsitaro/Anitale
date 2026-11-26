@@ -111,8 +111,8 @@ export const seoTitle = (title) => (
 ) || 'title';
 
 export const mediaHref = (item, mediaType = 'anime') => {
-  const base = mediaType === 'manga' ? '/manga' : '/anime';
-  return item.malId ? `${base}/${item.malId}/${seoTitle(item.title)}` : `${base}/${item.slug}`;
+  const base = mediaType === 'manga' ? '/manga' : mediaType === 'fillers' ? '/fillers' : '/anime';
+  return item?.malId ? `${base}/${item.malId}/${seoTitle(item.title)}` : `${base}/${item?.slug || ''}`;
 };
 
 // The weekly airing schedule lives in the database (anime.airing_day, editable from the

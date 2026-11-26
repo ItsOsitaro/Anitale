@@ -5,6 +5,7 @@ import { BulkBar, SavedViews } from './ToolsPages.jsx';
 import { useAdmin } from './context.js';
 import { errText } from './util.js';
 import { formatNumber, formatScore } from '../lib/digits.js';
+import { mediaHref } from '@/catalog.js';
 
 // Server-side pager: the table can hold 100k+ rows, so only one page is fetched at a time.
 // Search / sort / filter / page live in the URL, so reload and the back button keep the view.
@@ -302,7 +303,7 @@ export default function MangaList() {
                     {canEdit && <td><input type="checkbox" aria-label={row.title} checked={picked.has(row.slug)} onChange={() => togglePick(row.slug)} /></td>}
                     <td className="manga-cover-cell">{row.image ? <img className="adm-thumb" src={row.image} alt="" loading="lazy" onError={(e) => e.currentTarget.classList.add("is-broken")} /> : <span className="adm-thumb adm-thumb-empty" />}</td>
                     <td className="manga-title-cell">
-                      <Link to={`/manga/${row.slug}`} dir="auto"><strong>{row.title}</strong></Link>
+                      <Link to={mediaHref(row, 'manga')} dir="auto"><strong>{row.title}</strong></Link>
                       <div className="manga-slug-line">
                         <span className="adm-muted manga-slug" dir="ltr" title={row.slug}>{row.slug}</span>
                         <span className={`adm-chip ${row.malId ? 'is-ok' : 'is-bad'}`} dir="ltr">{row.malId ? `MAL ${row.malId}` : t('attNoMal')}</span>
@@ -319,7 +320,7 @@ export default function MangaList() {
                         <details className="adm-more">
                           <summary className="adm-btn" aria-label={t('moreActions')} title={t('moreActions')}>⋯</summary>
                           <div className="adm-more-menu">
-                            <Link to={`/manga/${row.slug}`} target="_blank">{t('view')}</Link>
+                            <Link to={mediaHref(row, 'manga')} target="_blank">{t('view')}</Link>
                             {canEdit && (
                               <>
                                 <button type="button" disabled={rowBusy || !row.malId} title={row.malId ? t('mangaRefreshBtn') : t('mangaRefreshNoId', { title: row.title })} onClick={(e) => { closeMenu(e); refresh(row); }}>{rowBusy ? t('mangaBusy') : t('mangaRefreshBtn')}</button>

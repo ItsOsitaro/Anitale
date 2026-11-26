@@ -276,7 +276,9 @@ export const notifyDue = async (now = Date.now()) => {
         if (!prefEnabled(link.user_id, 'episode')) continue; // the member switched episode alerts off
         if (claim.run(link.user_id, link.provider, item.key, now).changes === 0) continue; // already told
         try {
-          const text = `📺 قسمت تازه‌ی «${item.title}» همین الان در ژاپن پخش شد.\nزیرنویس‌ها معمولاً چند ساعت بعد می‌آیند.\n${siteUrl()}/anime/${item.slug}`;
+          const seo = (String(item.title || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')) || 'title';
+          const itemUrl = `${siteUrl()}/anime/${item.mal_id ? `${item.mal_id}/${seo}` : item.slug}`;
+          const text = `📺 قسمت تازه‌ی «${item.title}» همین الان در ژاپن پخش شد.\nزیرنویس‌ها معمولاً چند ساعت بعد می‌آیند.\n${itemUrl}`;
           const cover = coverUrlFor(item.slug);
           let delivered = false;
           if (cover) {

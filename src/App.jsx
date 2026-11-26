@@ -1483,15 +1483,12 @@ function SensitiveGate({ mediaType, theme, onThemeChange }) {
 function AnimePage({ theme, onThemeChange, mediaType = 'anime' }) {
   const isMobile = useIsMobile();
   const { lang, t } = useSiteLang();
-  const { idOrSlug } = useParams();
+  const { idOrSlug, title: urlTitle } = useParams();
   const animeCatalog = useCatalog();
   const visibleAnime = useVisibleCatalog();
   const visibleManga = useVisibleMangaCatalog();
   const showSensitive = useShowSensitive();
-  // MAL-style /anime/136/Hunter_x_Hunter resolves by MyAnimeList id; plain /anime/{slug}
-  // (legacy links and entries without an id) resolves by slug. Titles outside the core
-  // catalog are fetched from the server (`loading` until it answers).
-  const { item: foundItem, loading: titleLoading } = useResolvedTitle(mediaType, idOrSlug);
+  const { item: foundItem, loading: titleLoading } = useResolvedTitle(mediaType, idOrSlug, urlTitle || '');
   let item = foundItem;
   const resolved = item;
   // The catalog list is lite (no links / alternative titles / full synopsis);
@@ -1609,7 +1606,7 @@ function AppRoutes({ theme, onThemeChange }) {
         <Route path="/magazine/:name" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><CompanyPage kind="magazine" /></WithHeader>} />
         <Route path="/top/characters" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><TopCharactersPage /></WithHeader>} />
         <Route path="/fillers" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
-        <Route path="/fillers/:slug" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
+        <Route path="/fillers/:idOrSlug/:title?" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
         <Route path="/character/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="character" /></WithHeader>} />
         <Route path="/person/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="person" /></WithHeader>} />
         <Route path="/import-list" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><ImportListPage /></WithHeader>} />

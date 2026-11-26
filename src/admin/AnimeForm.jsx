@@ -6,6 +6,7 @@ import { useAdmin } from './context.js';
 import TitleImport from './TitleImport.jsx';
 import TagInput from './TagInput.jsx';
 import { emptyForm, errText, INFO_FIELDS, STAT_FIELDS, toForm, toPayload } from './util.js';
+import { mediaHref } from '@/catalog.js';
 
 const LIST_PATH = '/admin/anime';
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -219,7 +220,7 @@ export default function AnimeForm() {
       <div className="af-head">
         <h1 className="adm-h1">{isEdit ? t('editTitle') : t('createTitle')}</h1>
         {dirty && <span className="adm-chip af-dirty">{t('afDirty')}</span>}
-        {isEdit && <Link className="adm-btn af-view" to={`/anime/${slug}`} target="_blank">{t('afViewSite')}</Link>}
+        {isEdit && <Link className="adm-btn af-view" to={mediaHref({ slug, malId: form.malId, title: form.title }, 'anime')} target="_blank">{t('afViewSite')}</Link>}
       </div>
       {ro && <p className="adm-muted af-readonly" role="status">{t('afReadOnly')}</p>}
       {canEdit && (() => {

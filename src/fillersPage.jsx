@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSiteLang } from './i18n.js';
+import { mediaHref, seoTitle } from './catalog.js';
 import { coverUrl } from '@/lib/cover';
 import { formatNumber } from '@/lib/digits';
 
@@ -126,21 +127,18 @@ function FillersIndex() {
       ) : (
         <div className="fillers-grid">
           {items.map((item) => (
-            <Link key={item.slug} to={`/fillers/${encodeURIComponent(item.slug)}`} className="filler-card">
+            <Link key={item.slug} to={mediaHref(item, 'fillers')} className="filler-card">
               <div className="filler-card__top">
                 {item.cover && (
                   <img
                     className="filler-card__cover"
                     src={coverUrl(item.cover, 240)}
-                    alt={item.titleFa || item.title}
+                    alt={item.title}
                     loading="lazy"
                   />
                 )}
                 <div className="filler-card__meta">
-                  <strong dir="auto">{lang === 'fa' && item.titleFa ? item.titleFa : item.title}</strong>
-                  {lang === 'fa' && item.titleFa && item.titleFa !== item.title && (
-                    <small dir="ltr">{item.title}</small>
-                  )}
+                  <strong dir="ltr">{item.title}</strong>
                   <div className="filler-card__badges">
                     <span className="filler-pct">{t('fillersPctBadge', { pct: formatNumber(item.fillerPercent, lang) })}</span>
                     <span>{t('fillersTotalEps', { n: formatNumber(item.totalEpisodes, lang) })}</span>
@@ -163,7 +161,7 @@ function FillersIndex() {
   );
 }
 
-function FillerDetail({ slug }) {
+function FillerDetail({ idOrSlug, urlTitle = '' }) {
   const { lang, t } = useSiteLang();
   const [show, setShow] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -174,16 +172,24 @@ function FillerDetail({ slug }) {
     let cancelled = false;
     setLoading(true);
     setNotFound(false);
-    fetch(`/api/fillers/${encodeURIComponent(slug)}`)
+    fetch(`/api/fillers/${encodeURIComponent(idOrSlug)}`)
       .then((r) => {
         if (r.status === 404) { setNotFound(true); return null; }
         return r.ok ? r.json() : Promise.reject(new Error('HTTP'));
       })
       .then((data) => {
         if (!cancelled && data?.show) {
-          setShow(data.show);
-          const name = lang === 'fa' && data.show.titleFa ? data.show.titleFa : data.show.title;
-          document.title = `${t('fillersDetailDocTitle', { title: name })} ${t('pageTitles').suffix}`;
+          const s = data.show;
+          const valid = s.malId
+            ? String(s.malId) === idOrSlug && urlTitle === seoTitle(s.title)
+            : s.slug === idOrSlug && !urlTitle;
+          if (!valid) {
+            setShow(null);
+            setNotFound(true);
+            return;
+          }
+          setShow(s);
+          document.title = `${t('fillersDetailDocTitle', { title: s.title })} ${t('pageTitles').suffix}`;
         }
       })
       .catch(() => {
@@ -193,7 +199,7 @@ function FillerDetail({ slug }) {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [slug, lang, t]);
+  }, [idOrSlug, urlTitle, lang, t]);
 
   const filteredEpisodes = useMemo(() => {
     if (!show?.episodes) return [];
@@ -214,7 +220,7 @@ function FillerDetail({ slug }) {
     );
   }
 
-  const displayName = lang === 'fa' && show.titleFa ? show.titleFa : show.title;
+  const displayName = show.title;
   const note = lang === 'fa' ? (show.notesFa || show.notesEn) : (show.notesEn || show.notesFa);
 
   return (
@@ -230,8 +236,7 @@ function FillerDetail({ slug }) {
           <img className="filler-hero__cover" src={coverUrl(show.cover, 360)} alt={displayName} />
         )}
         <div className="filler-hero__body">
-          <h1 dir="auto">{displayName}</h1>
-          {displayName !== show.title && <p className="filler-hero__en" dir="ltr">{show.title}</p>}
+          <h1 dir="ltr">{displayName}</h1>
 
           <div className="filler-stats">
             <div><strong>{formatNumber(show.fillerPercent, lang)}٪</strong><span>{t('fillersPctLabel')}</span></div>
@@ -251,7 +256,7 @@ function FillerDetail({ slug }) {
           {note && <p className="filler-note">{note}</p>}
 
           <div className="filler-hero__links">
-            <Link className="btn-primary-link" to={`/anime/${encodeURIComponent(show.slug)}`}>{t('fillersOpenAnime')}</Link>
+            <Link className="btn-primary-link" to={mediaHref(show, 'anime')}>{t('fillersOpenAnime')}</Link>
             <Link className="btn-outline-link" to="/fillers">{t('fillersBackAll')}</Link>
           </div>
         </div>
@@ -307,6 +312,6 @@ function FillerDetail({ slug }) {
 }
 
 export default function FillersPage() {
-  const { slug } = useParams();
-  return slug ? <FillerDetail slug={slug} /> : <FillersIndex />;
+  const { idOrSlug, title } = useParams();
+  return idOrSlug ? <FillerDetail idOrSlug={idOrSlug} urlTitle={title || ''} /> : <FillersIndex />;
 }

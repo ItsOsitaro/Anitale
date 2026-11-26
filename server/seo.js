@@ -45,14 +45,19 @@ const synopsisOf = (item) => {
   return typeof value === 'string' ? value : '';
 };
 
-const findItem = (type, idOrSlug) => {
+const seoTitle = (title) => (
+  String(title || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+) || 'title';
+
+const findItem = (type, idOrSlug, urlTitle = '') => {
   const byMal = /^\d+$/.test(idOrSlug);
-  if (type === 'manga') {
-    const row = (byMal ? getMangaByMalId(Number(idOrSlug)) : null) || getMangaBySlug(idOrSlug);
-    return row ? mangaRowToItem(row) : null;
-  }
-  const row = (byMal ? getByMalId(Number(idOrSlug)) : null) || getBySlug(idOrSlug);
-  return row ? rowToItem(row) : null;
+  const row = type === 'manga'
+    ? (byMal ? getMangaByMalId(Number(idOrSlug)) : getMangaBySlug(idOrSlug))
+    : (byMal ? getByMalId(Number(idOrSlug)) : getBySlug(idOrSlug));
+  if (!row) return null;
+  const item = type === 'manga' ? mangaRowToItem(row) : rowToItem(row);
+  if (byMal) return urlTitle === seoTitle(item.title) ? item : null;
+  return !item.malId && !urlTitle ? item : null;
 };
 
 // The page shell: the built index.html when it is on disk (local build, or
@@ -192,7 +197,7 @@ export const registerSeoRoutes = (app) => {
         title: `${page.name} | ${SITE_NAME}`, description: page.description, url, image: `${origin}/logo-512.png`,
         jsonLd: {
           '@context': 'https://schema.org', '@type': 'CollectionPage', name: page.name, description: page.description, url, inLanguage: 'fa',
-          mainEntity: { '@type': 'ItemList', numberOfItems: page.total, itemListElement: page.items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: `${origin}/anime/${it.malId ?? it.slug}`, name: it.title })) },
+          mainEntity: { '@type': 'ItemList', numberOfItems: page.total, itemListElement: page.items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: `${origin}/anime/${it.malId ? `${it.malId}/${seoTitle(it.title)}` : it.slug}`, name: it.title })) },
         },
         body: staticBody({ heading: page.name, lines: [page.description, ...page.items.map((it) => it.title)] }),
       }));
@@ -234,7 +239,7 @@ export const registerSeoRoutes = (app) => {
 
   const itemPage = (type) => async (req, res, next) => {
     try {
-      const item = findItem(type, String(req.params.idOrSlug || ''));
+      const item = findItem(type, String(req.params.idOrSlug || ''), String(req.params.title || ''));
       const shell = (await loadShell()) || FALLBACK_SHELL;
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       if (!item) {
@@ -249,7 +254,7 @@ export const registerSeoRoutes = (app) => {
       const title = `${name}${item.year ? ` (${item.year})` : ''} — ${typeFa} | ${SITE_NAME}`;
       const description = clip(synopsisOf(item), 200)
         || `${name} — ${type === 'manga' ? 'مانگا' : 'انیمه'}${item.year ? ` ${item.year}` : ''} در ${SITE_NAME}`;
-      const url = `${origin}/${type}/${item.malId ?? item.slug}`;
+      const url = `${origin}/${type}/${item.malId ? `${item.malId}/${seoTitle(item.title)}` : item.slug}`;
       const image = ogImageFor(type, item, origin);
       const infoRow = (label) => (Array.isArray(item.information) ? item.information.find((row) => String(row?.label).toLowerCase() === label)?.value : '') || '';
       const episodes = Number(String(infoRow('episodes')).replace(/[^0-9]/g, '')) || 0;

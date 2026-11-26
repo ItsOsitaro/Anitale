@@ -562,7 +562,10 @@ export function ListMatches() {
 
   const statusLabel = (status, mediaType) => (status === 'watching' && mediaType === 'manga' ? t('status_reading') : t(`status_${status}`));
   const titleFor = (match) => ((match.mediaType === 'manga' ? mangaBySlug : animeBySlug).get(match.slug)?.title || match.slug);
-  const hrefFor = (match) => (match.mediaType === 'manga' ? `/manga/${match.slug}` : `/anime/${match.slug}`);
+  const hrefFor = (match) => {
+    const found = (match.mediaType === 'manga' ? mangaBySlug : animeBySlug).get(match.slug);
+    return found ? mediaHref(found, match.mediaType) : (match.mediaType === 'manga' ? `/manga/${match.slug}` : `/anime/${match.slug}`);
+  };
 
   return (
     <section className="friends-feed panel" aria-labelledby="listMatchesHeading">
@@ -599,11 +602,15 @@ export function ListMatches() {
 export function FriendsFeed({ items }) {
   const { lang, t } = useSiteLang();
   const user = useUser();
+  const { animeBySlug, mangaBySlug } = useEntryCatalogs();
   if (!user.me) return null;
 
   const formatStamp = (value) => new Date(`${value.replace(' ', 'T')}Z`).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB');
   const statusLabel = (status, mediaType) => (status === 'watching' && mediaType === 'manga' ? t('status_reading') : t(`status_${status}`));
-  const hrefFor = (item) => (item.mediaType === 'manga' ? `/manga/${item.slug}` : `/anime/${item.slug}`);
+  const hrefFor = (item) => {
+    const found = (item.mediaType === 'manga' ? mangaBySlug : animeBySlug).get(item.slug);
+    return found ? mediaHref(found, item.mediaType) : (item.mediaType === 'manga' ? `/manga/${item.slug}` : `/anime/${item.slug}`);
+  };
 
   return (
     <section className="friends-feed panel" aria-labelledby="friendsFeedHeading">

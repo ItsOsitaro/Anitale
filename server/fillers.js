@@ -187,10 +187,12 @@ const recalcShow = (slug) => {
   `).run(total, canon, filler, mixed, recap, fillerPercent, slug);
 };
 
-const getFullShow = (slug) => {
-  const row = getShowStmt.get(slug);
+const getFullShow = (idOrSlug) => {
+  const row = /^\d+$/.test(String(idOrSlug || ''))
+    ? fillersDb.prepare('SELECT * FROM filler_shows WHERE mal_id = ?').get(Number(idOrSlug))
+    : getShowStmt.get(idOrSlug);
   if (!row) return null;
-  const eps = listEpisodesStmt.all(slug);
+  const eps = listEpisodesStmt.all(row.slug);
   return shapeShow(row, eps);
 };
 

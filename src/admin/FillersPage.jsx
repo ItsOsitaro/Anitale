@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { useAdmin } from './context.js';
 import { errText } from './util.js';
 import { coverUrl } from '@/lib/cover';
+import { mediaHref } from '@/catalog.js';
 
 const KINDS = ['canon', 'filler', 'mixed', 'recap'];
 
@@ -297,7 +298,7 @@ export default function FillersPage() {
                   <button type="button" className="fl-show-btn" onClick={() => openShow(s.slug)}>
                     {s.cover && <img src={coverUrl(s.cover)} alt="" className="adm-thumb" />}
                     <span className="fl-show-info">
-                      <strong>{s.titleFa || s.title}</strong>
+                      <strong>{s.title}</strong>
                       <small className="adm-muted">
                         {t('flShowStats', { total: s.totalEpisodes, filler: s.fillerCount, pct: s.fillerPercent })}
                       </small>
@@ -318,13 +319,13 @@ export default function FillersPage() {
             <div className="fl-editor">
               <div className="fl-editor-head">
                 <div>
-                  <h2>{activeShow.titleFa || activeShow.title}</h2>
+                  <h2>{activeShow.title}</h2>
                   <p className="adm-muted">
-                    {activeShow.title} · {t('flShowStats', { total: activeShow.totalEpisodes, filler: activeShow.fillerCount, pct: activeShow.fillerPercent })}
+                    {activeShow.slug} · {t('flShowStats', { total: activeShow.totalEpisodes, filler: activeShow.fillerCount, pct: activeShow.fillerPercent })}
                   </p>
                 </div>
                 <div className="adm-actions">
-                  <Link className="adm-btn" to={`/fillers/${activeShow.slug}`} target="_blank" rel="noreferrer">
+                  <Link className="adm-btn" to={mediaHref(activeShow, 'fillers')} target="_blank" rel="noreferrer">
                     {t('afViewSite')}
                   </Link>
                   {editable && activeShow.malId && (

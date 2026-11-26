@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSiteLang } from '@/i18n.js';
+import { mediaHref } from '@/catalog.js';
 
-// Renders a subtle link to `/fillers/:slug` when a filler guide exists for this anime.
+// Renders a subtle link to `/fillers/:malId/:seoTitle` (or `/fillers/:slug` if no MAL id).
 export default function FillerGuideLink({ slug, mediaType, className = 'detail-filler-link' }) {
   const { t } = useSiteLang();
   const [show, setShow] = useState(null);
@@ -21,7 +22,7 @@ export default function FillerGuideLink({ slug, mediaType, className = 'detail-f
 
   if (!show) return null;
   return (
-    <Link to={`/fillers/${encodeURIComponent(slug)}`} className={className}>
+    <Link to={mediaHref(show, 'fillers')} className={className}>
       <span>{t('fillersGuideBtn')}</span>
       <small>{t('fillersPctBadge', { pct: show.fillerPercent })}</small>
     </Link>

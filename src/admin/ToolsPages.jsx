@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { api, runBulkJob } from './api.js';
 import { useAdmin } from './context.js';
 import { errText } from './util.js';
+import { mediaHref } from '@/catalog.js';
 
 const num = (value, lang) => Number(value || 0).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-US');
 
@@ -364,7 +365,7 @@ export function TitlePreview({ form, cover, slug = '' }) {
         <div className="tp-livepage">
           <button type="button" className="adm-btn" onClick={() => setLive((n) => n + 1)}>{live ? t('pvReload') : t('pvOpenLive')}</button>
           <small className="adm-muted">{t('pvLiveNote')}</small>
-          {live > 0 && <iframe key={live} title={t('pvOpenLive')} src={`/anime/${encodeURIComponent(slug)}`} loading="lazy" />}
+          {live > 0 && <iframe key={live} title={t('pvOpenLive')} src={mediaHref({ slug, malId: form.malId, title: form.title }, 'anime')} loading="lazy" />}
         </div>
       )}
     </details>

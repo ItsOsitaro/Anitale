@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { useAdmin } from './context.js';
 import { errText } from './util.js';
 import { apiGet, fmtNum, friendly, parseMalRef, pushRecent, store } from './pages/import-util.js';
+import { mediaHref } from '@/catalog.js';
 
 const TYPE_KEY = 'adm.quickadd.type';
 const RECENT_KEY = 'adm.quickadd.recent';
@@ -122,7 +123,7 @@ export default function QuickAdd() {
     }
   };
 
-  const openPath = (slug) => (mediaType === 'manga' ? `/manga/${slug}` : `/admin/edit/${slug}`);
+  const openPath = (slug, item) => (mediaType === 'manga' ? mediaHref({ slug, malId: item?.malId, title: item?.title }, 'manga') : `/admin/edit/${slug}`);
   const doneCount = Object.keys(added).length;
 
   return (
@@ -188,7 +189,7 @@ export default function QuickAdd() {
                       {done ? (
                         <>
                           <span className="adm-chip is-ok">{t('alreadyAdded')}</span>
-                          {slug && <Link className="adm-btn" to={openPath(slug)}>{t('quickOpen')}</Link>}
+                          {slug && <Link className="adm-btn" to={openPath(slug, item)}>{t('quickOpen')}</Link>}
                         </>
                       ) : (
                         <button className="adm-btn adm-primary" type="button" disabled={!canEdit || Boolean(busy)} onClick={() => addOne(item)}>
