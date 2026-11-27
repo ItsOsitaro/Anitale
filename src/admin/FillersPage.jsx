@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './api.js';
 import { useAdmin } from './context.js';
-import { errText } from './util.js';
+import { adminCover, errText } from './util.js';
 import { coverUrl } from '@/lib/cover';
 import { mediaHref } from '@/catalog.js';
 
@@ -228,7 +228,7 @@ export default function FillersPage() {
                 <li key={item.slug}>
                   {(item.image || item.cover) && (
                     <img
-                      src={coverUrl(item.image || (item.cover.startsWith('/') ? item.cover : `/covers/${item.cover}`), 120)}
+                      src={adminCover(coverUrl(item.image || (item.cover.startsWith('/') ? item.cover : `/covers/${item.cover}`), 120), item.updatedAt)}
                       alt=""
                       className="adm-thumb"
                     />
@@ -296,7 +296,7 @@ export default function FillersPage() {
               {shows.map((s) => (
                 <li key={s.slug} className={activeSlug === s.slug ? 'is-active' : ''}>
                   <button type="button" className="fl-show-btn" onClick={() => openShow(s.slug)}>
-                    {s.cover && <img src={coverUrl(s.cover)} alt="" className="adm-thumb" />}
+                    {s.cover && <img src={adminCover(coverUrl(s.cover, 120), s.coverVersion)} alt="" className="adm-thumb" />}
                     <span className="fl-show-info">
                       <strong>{s.title}</strong>
                       <small className="adm-muted">
