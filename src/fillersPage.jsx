@@ -7,6 +7,12 @@ import { formatNumber } from '@/lib/digits';
 
 const KINDS = ['canon', 'filler', 'mixed', 'recap'];
 
+function fillerCover(item, width) {
+  const url = coverUrl(item?.cover, width);
+  if (!url || !item?.coverVersion) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(item.coverVersion)}`;
+}
+
 function PageBreadcrumb({ trail }) {
   return (
     <nav className="filler-crumb" aria-label="Breadcrumb">
@@ -132,7 +138,7 @@ function FillersIndex() {
                 {item.cover && (
                   <img
                     className="filler-card__cover"
-                    src={coverUrl(item.cover, 240)}
+                    src={fillerCover(item, 240)}
                     alt={item.title}
                     loading="lazy"
                   />
@@ -233,7 +239,7 @@ function FillerDetail({ idOrSlug, urlTitle = '' }) {
 
       <section className="filler-hero">
         {show.cover && (
-          <img className="filler-hero__cover" src={coverUrl(show.cover, 360)} alt={displayName} />
+          <img className="filler-hero__cover" src={fillerCover(show, 360)} alt={displayName} />
         )}
         <div className="filler-hero__body">
           <h1 dir="ltr">{displayName}</h1>

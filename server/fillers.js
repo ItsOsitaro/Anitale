@@ -1,4 +1,5 @@
 import './config.js';
+import fs from 'node:fs';
 import path from 'node:path';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { SERVER_DIR } from './db.js';
 import { getBySlug } from './repo.js';
 import { requireAdmin } from './auth.js';
 import { tenraiGetRaw } from './tenrai.js';
-import { coverUrlFor } from './images.js';
+import { COVERS_DIR, coverUrlFor } from './images.js';
 
 // Dedicated SQLite database for anime filler guides (`server/fillers.db`),
 // completely isolated from `server/data.db`.
@@ -123,15 +124,26 @@ const resolveCover = (cover, slug) => {
   return `/covers/${raw.replace(/^\/+/, '')}`;
 };
 
+const coverMtime = (url) => {
+  const m = /^\/covers\/([\w.-]+\.(?:jpg|png|webp))$/i.exec(String(url || ''));
+  if (!m) return '';
+  try {
+    const st = fs.statSync(path.join(COVERS_DIR, m[1]), { throwIfNoEntry: false });
+    return st ? String(Math.floor(st.mtimeMs)) : '';
+  } catch { return ''; }
+};
+
 const shapeShow = (row, episodes = null) => {
   if (!row) return null;
   const live = getBySlug(row.slug);
+  const cover = resolveCover(live ? live.cover : row.cover, row.slug);
   const out = {
     slug: row.slug,
     malId: live?.mal_id ?? row.mal_id ?? null,
     title: live?.title || row.title,
     titleFa: live?.title_fa || row.title_fa || '',
-    cover: resolveCover(live ? live.cover : row.cover, row.slug),
+    cover,
+    coverVersion: coverMtime(cover) || live?.updated_at || row.updated_at || '',
     totalEpisodes: row.total_episodes,
     canonCount: row.canon_count,
     fillerCount: row.filler_count,
