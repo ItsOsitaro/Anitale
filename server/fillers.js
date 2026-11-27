@@ -315,6 +315,94 @@ export const registerFillerRoutes = (app, { writeLimiter }) => {
     res.json({ ok: true, items: filtered });
   });
 
+  // Fast single-request lookup for external apps (e.g. SS Player):
+  // GET /api/fillers/lookup?title=<name>&ep=<number>&malId=<id>
+  const normalizeLookup = (text) => normalizeSearch(text)
+    .replace(/[._:/\\()[\]{}!?,+'"-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const scoreNameMatch = (query, queryWords, candidateRaw) => {
+    const cand = normalizeLookup(candidateRaw);
+    if (!cand) return 0;
+    if (cand === query) return 100;
+    if (cand.startsWith(query) || query.startsWith(cand)) return 75 - Math.min(20, Math.abs(cand.length - query.length));
+    if (cand.includes(query)) return 55;
+    if (query.includes(cand) && cand.length >= 4) return 45;
+    if (queryWords.length >= 2) {
+      const candWords = new Set(cand.split(' '));
+      let hits = 0;
+      for (const w of queryWords) if (w.length >= 2 && candWords.has(w)) hits += 1;
+      const ratio = hits / queryWords.length;
+      if (ratio >= 0.6) return Math.round(ratio * 40);
+    }
+    return 0;
+  };
+
+  app.get('/api/fillers/lookup', publicLimiter, (req, res) => {
+    const rawTitle = String(req.query.title || req.query.q || '').trim();
+    const malId = Number.isInteger(Number(req.query.malId)) && Number(req.query.malId) > 0 ? Number(req.query.malId) : null;
+    const epNum = Number.isInteger(Number(req.query.ep)) && Number(req.query.ep) > 0 ? Number(req.query.ep) : null;
+    const query = normalizeLookup(rawTitle);
+
+    if (!malId && query.length < 2) {
+      res.status(400).json({ ok: false, error: 'Provide title (2+ chars) or malId' });
+      return;
+    }
+
+    const queryWords = query ? query.split(' ').filter(Boolean) : [];
+    const rows = fillersDb.prepare('SELECT * FROM filler_shows ORDER BY updated_at DESC').all();
+    let best = null;
+    let bestScore = 0;
+
+    for (const row of rows) {
+      const live = getBySlug(row.slug);
+      const effectiveMalId = live?.mal_id ?? row.mal_id ?? null;
+      if (malId && effectiveMalId === malId) {
+        best = row;
+        bestScore = 1000;
+        break;
+      }
+      if (!query) continue;
+
+      let synonyms = [];
+      try { synonyms = live?.alt_synonyms ? JSON.parse(live.alt_synonyms) : []; } catch { synonyms = []; }
+      const candidates = [
+        row.title,
+        row.title_fa,
+        row.slug,
+        live?.title,
+        live?.title_fa,
+        live?.alt_romaji,
+        live?.alt_english,
+        ...(Array.isArray(synonyms) ? synonyms : []),
+      ];
+
+      let showScore = 0;
+      for (const c of candidates) {
+        const s = scoreNameMatch(query, queryWords, c);
+        if (s > showScore) showScore = s;
+      }
+      if (showScore > bestScore) {
+        bestScore = showScore;
+        best = row;
+      }
+    }
+
+    if (!best || bestScore < 30) {
+      res.status(404).json({ ok: false, error: 'Filler guide not found' });
+      return;
+    }
+
+    const eps = listEpisodesStmt.all(best.slug);
+    const full = shapeShow(best, eps);
+    const { episodes, ...showSummary } = full;
+    const episode = epNum ? episodes.find((e) => e.number === epNum) || null : null;
+
+    res.setHeader('Cache-Control', 'no-cache');
+    res.json({ ok: true, show: showSummary, episode, episodes });
+  });
+
   app.get('/api/fillers/:slug', publicLimiter, (req, res) => {
     const slug = String(req.params.slug || '').trim();
     if (!slug) { res.status(400).json({ ok: false }); return; }
