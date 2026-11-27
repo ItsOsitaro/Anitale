@@ -125,12 +125,13 @@ const resolveCover = (cover, slug) => {
 
 const shapeShow = (row, episodes = null) => {
   if (!row) return null;
+  const live = getBySlug(row.slug);
   const out = {
     slug: row.slug,
-    malId: row.mal_id ?? null,
-    title: row.title,
-    titleFa: row.title_fa || '',
-    cover: resolveCover(row.cover, row.slug),
+    malId: live?.mal_id ?? row.mal_id ?? null,
+    title: live?.title || row.title,
+    titleFa: live?.title_fa || row.title_fa || '',
+    cover: resolveCover(live ? live.cover : row.cover, row.slug),
     totalEpisodes: row.total_episodes,
     canonCount: row.canon_count,
     fillerCount: row.filler_count,
