@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { SERVER_DIR } from './db.js';
+import { db, SERVER_DIR } from './db.js';
 import { getBySlug } from './repo.js';
 import { requireAdmin } from './auth.js';
 import { tenraiGetRaw } from './tenrai.js';
@@ -252,6 +252,159 @@ const upsertShowFromCatalog = (anime, source = 'tenrai') => {
   `).run(anime.slug, anime.mal_id ?? null, anime.title, anime.title_fa || '', anime.cover || '', source);
 };
 
+const saveFetchedShow = (anime, episodes, overwrite = false) => {
+  const existingKinds = new Map();
+  if (!overwrite) {
+    for (const row of listEpisodesStmt.all(anime.slug)) {
+      if (row.kind === 'mixed') existingKinds.set(row.ep_number, row.kind);
+    }
+  }
+  fillersDb.exec('BEGIN');
+  try {
+    upsertShowFromCatalog(anime, 'tenrai');
+    if (overwrite) {
+      fillersDb.prepare('DELETE FROM filler_episodes WHERE show_slug = ?').run(anime.slug);
+    }
+    const upsertEp = fillersDb.prepare(`
+      INSERT INTO filler_episodes (show_slug, ep_number, title, aired, kind)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(show_slug, ep_number) DO UPDATE SET
+        title = CASE WHEN excluded.title != '' THEN excluded.title ELSE filler_episodes.title END,
+        aired = CASE WHEN excluded.aired != '' THEN excluded.aired ELSE filler_episodes.aired END,
+        kind = excluded.kind
+    `);
+    for (const ep of episodes) {
+      const finalKind = existingKinds.get(ep.number) || ep.kind;
+      upsertEp.run(anime.slug, ep.number, ep.title, ep.aired, finalKind);
+    }
+    recalcShow(anime.slug);
+    fillersDb.exec('COMMIT');
+  } catch (err) {
+    fillersDb.exec('ROLLBACK');
+    throw err;
+  }
+};
+
+// ---------- Background bulk collector ----------
+const bulkJob = {
+  running: false,
+  stopRequested: false,
+  total: 0,
+  processed: 0,
+  added: 0,
+  skipped: 0,
+  failed: 0,
+  currentTitle: '',
+  startedAt: null,
+  finishedAt: null,
+  lastError: '',
+  failures: [],
+};
+
+const bulkStateView = () => ({
+  running: bulkJob.running,
+  stopRequested: bulkJob.stopRequested,
+  total: bulkJob.total,
+  processed: bulkJob.processed,
+  added: bulkJob.added,
+  skipped: bulkJob.skipped,
+  failed: bulkJob.failed,
+  currentTitle: bulkJob.currentTitle,
+  startedAt: bulkJob.startedAt,
+  finishedAt: bulkJob.finishedAt,
+  lastError: bulkJob.lastError,
+  failures: bulkJob.failures,
+});
+
+const episodeCountOf = (infoJson) => {
+  try {
+    const arr = JSON.parse(infoJson || '[]');
+    const row = Array.isArray(arr) ? arr.find((r) => String(r?.label).toLowerCase() === 'episodes') : null;
+    const n = Number(String(row?.value || '').replace(/[^0-9]/g, ''));
+    return Number.isFinite(n) ? n : 0;
+  } catch { return 0; }
+};
+
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+const startBulkFillers = ({ skipExisting = true, minEpisodes = 2 }) => {
+  const existingSlugs = skipExisting
+    ? new Set(fillersDb.prepare('SELECT slug FROM filler_shows').all().map((r) => r.slug))
+    : new Set();
+
+  const candidates = db
+    .prepare('SELECT slug, mal_id, title, title_fa, cover, information, format FROM anime WHERE mal_id IS NOT NULL ORDER BY id ASC')
+    .all()
+    .filter((row) => {
+      if (skipExisting && existingSlugs.has(row.slug)) return false;
+      if (minEpisodes > 1 && String(row.format || '').toLowerCase() === 'movie') return false;
+      const eps = episodeCountOf(row.information);
+      if (minEpisodes > 0 && eps > 0 && eps < minEpisodes) return false;
+      return true;
+    });
+
+  Object.assign(bulkJob, {
+    running: true,
+    stopRequested: false,
+    total: candidates.length,
+    processed: 0,
+    added: 0,
+    skipped: 0,
+    failed: 0,
+    currentTitle: '',
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    lastError: '',
+    failures: [],
+  });
+
+  (async () => {
+    let consecutiveNetErrors = 0;
+    try {
+      for (const anime of candidates) {
+        if (bulkJob.stopRequested) break;
+        bulkJob.currentTitle = anime.title;
+        try {
+          const episodes = await fetchTenraiAllEpisodes(anime.mal_id);
+          consecutiveNetErrors = 0;
+          if (episodes.length === 0) {
+            bulkJob.skipped += 1;
+          } else {
+            saveFetchedShow(anime, episodes, false);
+            bulkJob.added += 1;
+          }
+        } catch (err) {
+          if (err?.status === 404) {
+            consecutiveNetErrors = 0;
+            bulkJob.skipped += 1;
+          } else {
+            bulkJob.failed += 1;
+            bulkJob.lastError = err?.message || 'Error';
+            if (bulkJob.failures.length < 25) {
+              bulkJob.failures.push({ slug: anime.slug, title: anime.title, error: bulkJob.lastError });
+            }
+            if (err?.network || err?.status >= 500 || err?.status === 429) {
+              consecutiveNetErrors += 1;
+              if (consecutiveNetErrors >= 5) {
+                bulkJob.lastError = 'Stopped after 5 consecutive provider errors';
+                break;
+              }
+              await sleep(3000);
+            }
+          }
+        }
+        bulkJob.processed += 1;
+        if (!bulkJob.stopRequested) await sleep(600);
+      }
+    } finally {
+      bulkJob.running = false;
+      bulkJob.stopRequested = false;
+      bulkJob.currentTitle = '';
+      bulkJob.finishedAt = new Date().toISOString();
+    }
+  })();
+};
+
 // Validation schemas
 const fetchSchema = z.object({
   slug: z.string().trim().min(1).max(160),
@@ -427,6 +580,29 @@ export const registerFillerRoutes = (app, { writeLimiter }) => {
     res.json({ items });
   });
 
+  app.get('/api/admin/x/catalog/fillers/bulk', requireAdmin, (_req, res) => {
+    res.json(bulkStateView());
+  });
+
+  app.post('/api/admin/x/catalog/fillers/bulk', requireAdmin, writeLimiter, (req, res) => {
+    const { action, skipExisting = true, minEpisodes = 2 } = req.body || {};
+    if (action === 'stop') {
+      if (bulkJob.running) bulkJob.stopRequested = true;
+      res.json(bulkStateView());
+      return;
+    }
+    if (action !== 'start') throw httpError(400, 'Invalid bulk action');
+    if (bulkJob.running) {
+      res.json(bulkStateView());
+      return;
+    }
+    startBulkFillers({
+      skipExisting: Boolean(skipExisting),
+      minEpisodes: Math.max(0, Math.min(500, Math.floor(Number(minEpisodes) || 0))),
+    });
+    res.json(bulkStateView());
+  });
+
   app.get('/api/admin/x/catalog/fillers/:slug', requireAdmin, (req, res) => {
     const show = getFullShow(String(req.params.slug || '').trim());
     if (!show) throw httpError(404, 'Filler guide not found');
@@ -444,38 +620,7 @@ export const registerFillerRoutes = (app, { writeLimiter }) => {
       throw httpError(404, 'No episode list returned by Tenrai for this anime. You can initialize episodes manually.');
     }
 
-    const existingKinds = new Map();
-    if (!overwrite) {
-      for (const row of listEpisodesStmt.all(anime.slug)) {
-        if (row.kind === 'mixed') existingKinds.set(row.ep_number, row.kind);
-      }
-    }
-
-    fillersDb.exec('BEGIN');
-    try {
-      upsertShowFromCatalog(anime, overwrite ? 'tenrai' : 'tenrai');
-      if (overwrite) {
-        fillersDb.prepare('DELETE FROM filler_episodes WHERE show_slug = ?').run(anime.slug);
-      }
-      const upsertEp = fillersDb.prepare(`
-        INSERT INTO filler_episodes (show_slug, ep_number, title, aired, kind)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(show_slug, ep_number) DO UPDATE SET
-          title = CASE WHEN excluded.title != '' THEN excluded.title ELSE filler_episodes.title END,
-          aired = CASE WHEN excluded.aired != '' THEN excluded.aired ELSE filler_episodes.aired END,
-          kind = excluded.kind
-      `);
-      for (const ep of episodes) {
-        const finalKind = existingKinds.get(ep.number) || ep.kind;
-        upsertEp.run(anime.slug, ep.number, ep.title, ep.aired, finalKind);
-      }
-      recalcShow(anime.slug);
-      fillersDb.exec('COMMIT');
-    } catch (err) {
-      fillersDb.exec('ROLLBACK');
-      throw err;
-    }
-
+    saveFetchedShow(anime, episodes, overwrite);
     res.json({ ok: true, show: getFullShow(anime.slug) });
   });
 

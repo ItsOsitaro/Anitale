@@ -57,3 +57,12 @@ fieldset.adm-card:disabled { opacity: .85; }
   .fl-layout { grid-template-columns: 1fr; }
   .fl-notes-grid { grid-template-columns: 1fr; }
 }
+.fl-bulk-card { display: grid; gap: 12px; }
+.fl-bulk-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.fl-bulk-head h2 { margin: 0 0 2px; }
+.fl-bulk-opts { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.fl-bulk-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.fl-bulk-check input { inline-size: 18px; block-size: 18px; min-block-size: 0; padding: 0; accent-color: var(--accent); }
+.fl-bulk-min { display: inline-flex; align-items: center; gap: 8px; }
+.fl-bulk-min select { width: auto; }
+.fl-bulk-progress { display: grid; gap: 6px; }

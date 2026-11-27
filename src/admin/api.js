@@ -162,6 +162,8 @@ export const api = {
   fillersUpdate: (slug, body) => request('PUT', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}`, body),
   fillersApplyRanges: (slug, kind, ranges) => request('POST', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}/apply-ranges`, { kind, ranges }),
   fillersRemove: (slug) => request('DELETE', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}`),
+  fillersBulkStatus: () => request('GET', '/api/admin/x/catalog/fillers/bulk'),
+  fillersBulkAction: (action, opts = {}) => request('POST', '/api/admin/x/catalog/fillers/bulk', { action, ...opts }),
 };
 
 // Starts a server-side bulk job and polls it until it finishes (a single long request would be cut by the CDN).

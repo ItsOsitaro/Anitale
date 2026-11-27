@@ -38,6 +38,51 @@ export default function FillersPage() {
   const [rangeText, setRangeText] = useState('');
   const [applyingRange, setApplyingRange] = useState(false);
 
+  // Background bulk fetch all
+  const [bulk, setBulk] = useState(null);
+  const [bulkSkipExisting, setBulkSkipExisting] = useState(true);
+  const [bulkMinEps, setBulkMinEps] = useState('2');
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const poll = async () => {
+      try {
+        const s = await api.fillersBulkStatus();
+        if (!cancelled) setBulk(s);
+      } catch { /* ignore */ }
+    };
+    poll();
+    const id = setInterval(() => {
+      if (bulk?.running) poll();
+    }, 2000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [bulk?.running]);
+
+  const handleBulkStart = async () => {
+    setBulkBusy(true);
+    try {
+      const s = await api.fillersBulkAction('start', { skipExisting: bulkSkipExisting, minEpisodes: Number(bulkMinEps) || 0 });
+      setBulk(s);
+    } catch (e) {
+      notify(errText(e, t), 'error');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkStop = async () => {
+    setBulkBusy(true);
+    try {
+      const s = await api.fillersBulkAction('stop');
+      setBulk(s);
+    } catch (e) {
+      notify(errText(e, t), 'error');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const loadShows = useCallback(async (q = listQ) => {
     setLoading(true);
     try {
@@ -207,6 +252,60 @@ export default function FillersPage() {
       </div>
 
       {!editable && <p className="af-readonly">{t('afReadOnly')}</p>}
+
+      {editable && (
+        <section className="adm-card fl-bulk-card">
+          <div className="fl-bulk-head">
+            <div>
+              <h2>{t('flBulkTitle')}</h2>
+              <p className="adm-muted">{t('flBulkSub')}</p>
+            </div>
+            <div className="adm-actions">
+              {bulk?.running ? (
+                <button type="button" className="adm-btn adm-danger" disabled={bulkBusy || bulk.stopRequested} onClick={handleBulkStop}>
+                  {bulk.stopRequested ? t('flBulkStopping') : t('flBulkStop')}
+                </button>
+              ) : (
+                <button type="button" className="adm-btn adm-primary" disabled={bulkBusy} onClick={handleBulkStart}>
+                  {t('flBulkStart')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="fl-bulk-opts">
+            <label className="fl-bulk-check">
+              <input type="checkbox" checked={bulkSkipExisting} disabled={bulk?.running} onChange={(e) => setBulkSkipExisting(e.target.checked)} />
+              <span>{t('flBulkSkipExisting')}</span>
+            </label>
+            <label className="fl-bulk-min">
+              <span>{t('flBulkMinEps')}</span>
+              <select value={bulkMinEps} disabled={bulk?.running} onChange={(e) => setBulkMinEps(e.target.value)}>
+                <option value="0">{t('flBulkMinAll')}</option>
+                <option value="2">{t('flBulkMinSeries')}</option>
+                <option value="12">{t('flBulkMin12')}</option>
+              </select>
+            </label>
+          </div>
+
+          {bulk && (bulk.running || bulk.total > 0) && (
+            <div className="fl-bulk-progress">
+              <div className="imp-meter">
+                <div
+                  className="imp-meter-bar"
+                  style={{ '--done': `${bulk.total > 0 ? Math.min(100, Math.round((bulk.processed / bulk.total) * 100)) : 0}%` }}
+                />
+                <span>{bulk.processed} / {bulk.total}</span>
+              </div>
+              <p className="adm-muted">
+                {t('flBulkStats', { added: bulk.added, skipped: bulk.skipped, failed: bulk.failed })}
+                {bulk.running && bulk.currentTitle ? ` · ${bulk.currentTitle}` : ''}
+              </p>
+              {bulk.lastError && <p className="adm-field-err">{bulk.lastError}</p>}
+            </div>
+          )}
+        </section>
+      )}
 
       {editable && (
         <section className="adm-card fl-fetch-card">
