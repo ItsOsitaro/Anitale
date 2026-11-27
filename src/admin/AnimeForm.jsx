@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { useAdmin } from './context.js';
 import TitleImport from './TitleImport.jsx';
 import TagInput from './TagInput.jsx';
-import { emptyForm, errText, INFO_FIELDS, STAT_FIELDS, toForm, toPayload } from './util.js';
+import { adminCover, emptyForm, errText, INFO_FIELDS, STAT_FIELDS, toForm, toPayload } from './util.js';
 import { mediaHref } from '@/catalog.js';
 
 const LIST_PATH = '/admin/anime';
@@ -209,7 +209,7 @@ export default function AnimeForm() {
 
   const saveAndStay = () => { afterSave.current = 'stay'; formRef.current?.requestSubmit(); };
   const cancel = async () => { if (!dirty || await confirm(t('unsaved'))) navigate(LIST_PATH); };
-  const coverSrc = pendingUrl || (form.tempCover ? `/api/admin/temp-cover/${form.tempCover}` : form.image);
+  const coverSrc = pendingUrl || (form.tempCover ? `/api/admin/temp-cover/${form.tempCover}` : adminCover(form.image, form.updatedAt));
   const ro = !canEdit;
 
   if (loading) return <div className="adm-skeleton" aria-busy="true">{[0, 1, 2, 3].map((i) => <i key={i} />)}</div>;

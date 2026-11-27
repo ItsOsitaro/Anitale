@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api, runBulkJob } from './api.js';
 import { BulkBar, SavedViews } from './ToolsPages.jsx';
 import { useAdmin } from './context.js';
-import { errText } from './util.js';
+import { adminCover, errText } from './util.js';
 import { mediaHref } from '../catalog.js';
 
 export default function AnimeList() {
@@ -180,7 +180,7 @@ export default function AnimeList() {
             {data?.items.map((item) => (
               <tr key={item.slug}>
                 {canEdit && <td><input type="checkbox" aria-label={item.title} checked={picked.has(item.slug)} onChange={() => togglePick(item.slug)} /></td>}
-                <td className="al-cover">{item.image ? <img className="adm-thumb" src={item.image} alt="" width="42" height="58" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="adm-thumb adm-thumb-empty" title={t('noCover')} />}</td>
+                <td className="al-cover">{item.image ? <img className="adm-thumb" src={adminCover(item.image, item.updatedAt)} alt="" width="42" height="58" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} /> : <span className="adm-thumb adm-thumb-empty" title={t('noCover')} />}</td>
                 <td className="al-title"><Link to={`/admin/edit/${item.slug}`} dir="auto"><strong>{item.title}</strong></Link><div className="adm-muted al-slug" dir="ltr">{item.slug}</div>
                   <div className="al-meta" aria-hidden="true">{[item.format, item.year && yearText(item.year), item.score && `★ ${scoreText(item.score)}`].filter(Boolean).join(' · ')}</div>
                   {!item.malId && <span className="adm-chip al-nomal">{t('attNoMal')}</span>}

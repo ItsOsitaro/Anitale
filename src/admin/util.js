@@ -46,7 +46,13 @@ export const toForm = (item) => {
     resources: (item.resources || []).map((entry) => entry.label),
     resourceIcons: Object.fromEntries((item.resources || []).map((entry) => [entry.label, entry.icon || ''])),
     image: item.image || '',
+    updatedAt: item.updatedAt || '',
   };
+};
+
+export const adminCover = (url, version) => {
+  if (!url || !version || typeof url !== 'string' || !url.startsWith('/covers/')) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(version)}`;
 };
 
 // form state -> API payload
