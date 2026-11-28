@@ -4,8 +4,8 @@ import './appsPage.css';
 
 const RELEASES_URL = 'https://github.com/ItsOsitaro/SS-Player/releases/latest';
 
-// Optional asset overrides if you add official logo/screenshot files to `public/` later:
-const OFFICIAL_LOGO_URL = '';
+// Official SS Player logo & optional real screenshot override:
+const OFFICIAL_LOGO_URL = '/images/ss-player-logo.png';
 const OFFICIAL_SCREENSHOT_URL = '';
 
 const LIBRARY_DATA = {
@@ -212,6 +212,7 @@ export default function AppsPage() {
         {/* Hero + Live Interactive Mockup */}
         <section className="ssp-wrap ssp-hero">
           <div className="ssp-hero-copy">
+            <img src={OFFICIAL_LOGO_URL} alt="لوگوی رسمی SS Player" className="ssp-hero-logo" width="76" height="76" />
             <span className="ssp-eyebrow">Silver Screen Player · ویژه ویندوز ۱۰ و ۱۱</span>
             <h1>تماشای فیلم، سریال، انیمه و موسیقی — سریع‌تر و هوشمندانه‌تر از همیشه</h1>
             <p>
@@ -242,7 +243,7 @@ export default function AppsPage() {
               <div className={`ssp-window ${skin === 'anitale' ? 'is-anitale' : ''}`}>
                 <div className="ssp-win-titlebar">
                   <div className="ssp-win-app">
-                    <span className="ssp-win-dot" aria-hidden="true" />
+                    <img src={OFFICIAL_LOGO_URL} alt="" className="ssp-win-logo" width="18" height="18" />
                     <span>SS Player</span>
                   </div>
                   <div className="ssp-skin-switch" role="group" aria-label="انتخاب پوسته ماکاپ">
@@ -262,6 +263,13 @@ export default function AppsPage() {
 
                 <div className="ssp-win-body">
                   <aside className="ssp-win-side">
+                    <div className="ssp-win-side-brand">
+                      <img src={OFFICIAL_LOGO_URL} alt="" className="ssp-win-side-logo" width="24" height="24" />
+                      <div>
+                        <strong>SS Player</strong>
+                        <small>Silver Screen</small>
+                      </div>
+                    </div>
                     <div className="ssp-win-search">Search library…</div>
                     <ul className="ssp-side-nav">
                       <li>
@@ -472,9 +480,12 @@ export default function AppsPage() {
 
         {/* Section 5: Download Section */}
         <section id="download" className="ssp-wrap ssp-section">
-          <div className="ssp-sec-head">
-            <h2>دریافت رایگان SS Player برای ویندوز</h2>
-            <p>نسخه دلخواه خود را انتخاب کنید؛ بدون تبلیغات و بدون نیاز به نصب هیچ کدک جانبی.</p>
+          <div className="ssp-dl-head">
+            <img src={OFFICIAL_LOGO_URL} alt="SS Player" className="ssp-dl-logo" width="56" height="56" />
+            <div className="ssp-sec-head" style={{ marginBlockEnd: 0 }}>
+              <h2>دریافت رایگان SS Player برای ویندوز</h2>
+              <p>نسخه دلخواه خود را انتخاب کنید؛ بدون تبلیغات و بدون نیاز به نصب هیچ کدک جانبی.</p>
+            </div>
           </div>
           <div className="ssp-dl-grid">
             <div className="ssp-dl-card is-rec">

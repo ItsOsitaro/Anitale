@@ -368,7 +368,7 @@ export const registerSeoRoutes = (app) => {
       };
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', EDGE_CACHE);
-      res.send(injectMeta(shell, { title, description, url: `${origin}/apps`, image: `${origin}/logo-512.png`, jsonLd, body: staticBody({ heading: title, lines: [description] }) }));
+      res.send(injectMeta(shell, { title, description, url: `${origin}/apps`, image: `${origin}/images/ss-player-logo.png`, jsonLd, body: staticBody({ heading: title, lines: [description] }) }));
     } catch (error) {
       next(error);
     }
