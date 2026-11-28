@@ -1,5 +1,5 @@
 /* Anitale service worker. Never caches admin, auth or user APIs. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `anitale-shell-${VERSION}`;
 const ASSETS = `anitale-assets-${VERSION}`;
 const COVERS = `anitale-covers-${VERSION}`;
@@ -45,6 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.toLowerCase().startsWith('/download')) return;
 
   if (request.mode === 'navigate') {
     if (url.pathname.startsWith('/admin')) return;
