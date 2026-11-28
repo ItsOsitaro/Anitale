@@ -80,6 +80,7 @@ const StackView = lazy(() => import('./stacksPages.jsx').then((m) => ({ default:
 const CompanyPage = lazy(() => import('./companyPage.jsx'));
 const TopCharactersPage = lazy(() => import('./topCharactersPage.jsx'));
 const FillersPage = lazy(() => import('./fillersPage.jsx'));
+const AppsPage = lazy(() => import('./appsPage.jsx'));
 const PickPage = lazy(() => import('./pickPage.jsx'));
 const BrowsePage = lazy(() => import('./landingPages.jsx').then((m) => ({ default: m.BrowsePage })));
 const GenresIndex = lazy(() => import('./landingPages.jsx').then((m) => ({ default: m.GenresIndex })));
@@ -1607,6 +1608,7 @@ function AppRoutes({ theme, onThemeChange }) {
         <Route path="/top/characters" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><TopCharactersPage /></WithHeader>} />
         <Route path="/fillers" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
         <Route path="/fillers/:idOrSlug/:title?" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FillersPage /></WithHeader>} />
+        <Route path="/apps" element={<AppsPage />} />
         <Route path="/character/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="character" /></WithHeader>} />
         <Route path="/person/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="person" /></WithHeader>} />
         <Route path="/import-list" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><ImportListPage /></WithHeader>} />
@@ -1616,9 +1618,11 @@ function AppRoutes({ theme, onThemeChange }) {
       </Routes>
     </Suspense>
   );
-  if (isMobile && !pathname.startsWith('/admin')) {
+  const isolated = pathname.startsWith('/admin') || pathname.startsWith('/apps');
+  if (isMobile && !isolated) {
     return <><AnnouncementBar /><MobileShell>{routes}</MobileShell></>;
   }
+  if (isolated) return routes;
   return <><AnnouncementBar />{routes}</>;
 }
 

@@ -351,6 +351,29 @@ export const registerSeoRoutes = (app) => {
     }
   });
 
+  app.get('/apps', async (req, res, next) => {
+    try {
+      const shell = (await loadShell()) || FALLBACK_SHELL;
+      const origin = originOf(req);
+      const title = `SS Player — پخش‌کننده هوشمند فیلم، سریال، انیمه و موسیقی برای ویندوز | ${SITE_NAME}`;
+      const description = 'معرفی و دانلود رایگان SS Player (Silver Screen Player) برای ویندوز ۱۰ و ۱۱: کتابخانه هوشمند ۶بخشی، تشخیص خودکار فیلر انیمه با Anitale، زیرنویس دوتایی فارسی و ریموت موبایل.';
+      const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareApplication',
+        name: 'SS Player (Silver Screen Player)',
+        operatingSystem: 'Windows 10, Windows 11 (64-bit)',
+        applicationCategory: 'MultimediaApplication',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        url: `${origin}/apps`,
+      };
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', EDGE_CACHE);
+      res.send(injectMeta(shell, { title, description, url: `${origin}/apps`, image: `${origin}/logo-512.png`, jsonLd, body: staticBody({ heading: title, lines: [description] }) }));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.get('/anime/:idOrSlug{/:title}', itemPage('anime'));
   app.get('/manga/:idOrSlug{/:title}', itemPage('manga'));
 
@@ -391,7 +414,7 @@ export const registerSeoRoutes = (app) => {
     const origin = originOf(req);
     sendXml(res, cached(`pages|${origin}`, () => {
       const seasons = recentSeasons().filter(({ year, season }) => searchCatalog({ type: 'anime', premiered: premieredKey(year, season), limit: 1, sfw: true }).total >= 3).map(({ year, season }) => `/season/${year}/${season}`);
-      const paths = ['/', ...Object.keys(DISCOVERY), '/genres', ...landingGenres().map((key) => `/genre/${slugOfGenre(key)}`), ...seasons];
+      const paths = ['/', '/apps', '/fillers', ...Object.keys(DISCOVERY), '/genres', ...landingGenres().map((key) => `/genre/${slugOfGenre(key)}`), ...seasons];
       return `${SET_OPEN}${paths.map((p) => `<url><loc>${escapeHtml(origin + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
     }));
   });
