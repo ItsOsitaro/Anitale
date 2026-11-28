@@ -262,6 +262,29 @@ export default function AppsPage() {
                 </div>
 
                 <div className="ssp-win-body">
+                  <div className="ssp-win-mobtabs" role="tablist" aria-label="بخش‌های کتابخانه">
+                    {[
+                      ['all', 'All Videos', null],
+                      ['movies', 'Movies', null],
+                      ['tv', 'TV Shows', null],
+                      ['anime_movies', 'Anime Movies', <SakuraMiniIcon key="s" />],
+                      ['anime_tv', 'Anime TV', <NekoTvIcon key="n" />],
+                      ['music', 'Music', null],
+                      ['other', 'Other', null],
+                    ].map(([id, label, icon]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === id}
+                        className={`ssp-mobtab ${activeTab === id ? 'is-active' : ''}`}
+                        onClick={() => { setActiveTab(id); setSelectedIdx(id === 'anime_tv' ? 1 : 0); }}
+                      >
+                        {icon}
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
                   <aside className="ssp-win-side">
                     <div className="ssp-win-side-brand">
                       <img src={OFFICIAL_LOGO_URL} alt="" className="ssp-win-side-logo" width="24" height="24" />
