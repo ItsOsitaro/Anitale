@@ -1956,6 +1956,19 @@ app.delete('/api/admin/manga/:slug', requireAdmin, (req, res) => {
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
   app.get('/covers/:name', coverResizeHandler(COVERS_DIR));
   app.use('/covers', express.static(COVERS_DIR, { maxAge: '1d' }));
+  const downloadDir = path.join(ROOT_DIR, 'Download');
+  app.use('/Download', express.static(downloadDir, {
+    index: false,
+    redirect: false,
+    dotfiles: 'deny',
+    setHeaders: (res, filePath) => {
+      const name = path.basename(filePath);
+      const safeAscii = name.replace(/["\r\n\\]/g, '_');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  }));
+  app.use('/Download', (_req, res) => res.status(404).type('text').send('Not found'));
   registerOgRoutes(app);
   registerSeoRoutes(app);
   const dist = path.join(ROOT_DIR, 'dist');

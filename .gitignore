@@ -16,6 +16,7 @@ public/covers/
 server/xray/
 server/xcache/
 backups/
+Download/
 
 *.sync-conflict-*
 .stfolder/
