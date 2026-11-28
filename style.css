@@ -5206,6 +5206,24 @@ body[data-theme="dark"] .logo-on-light { display: none; }
   text-align: center;
   color: var(--muted-foreground);
 }
+.fillers-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.fillers-count {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.fillers-sentinel {
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
 .fillers-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

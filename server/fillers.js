@@ -443,29 +443,53 @@ export const registerFillerRoutes = (app, { writeLimiter }) => {
   });
 
   // ---------- Public routes ----------
+  const ORDER_SQL = {
+    episodes_desc: '(filler_count + mixed_count + recap_count) DESC, total_episodes DESC, title COLLATE NOCASE ASC',
+    recent: 'updated_at DESC, slug ASC',
+    percent_desc: 'filler_percent DESC, filler_count DESC, title COLLATE NOCASE ASC',
+    percent_asc: 'filler_percent ASC, filler_count ASC, title COLLATE NOCASE ASC',
+    title: 'title COLLATE NOCASE ASC',
+  };
+
   app.get('/api/fillers', publicLimiter, (req, res) => {
-    const q = normalizeSearch(req.query.q);
-    const sortKey = SORTS[req.query.sort] ? req.query.sort : 'recent';
-    const rows = fillersDb.prepare('SELECT * FROM filler_shows ORDER BY updated_at DESC').all();
-    const filtered = rows
-      .filter((row) => {
-        if (!q) return true;
-        return (
-          normalizeSearch(row.title).includes(q) ||
-          normalizeSearch(row.title_fa).includes(q) ||
-          normalizeSearch(row.slug).includes(q)
-        );
-      })
-      .map((row) => {
-        const eps = listEpisodesStmt.all(row.slug);
-        const shaped = shapeShow(row);
-        shaped.ranges = computeRanges(eps);
-        return shaped;
-      })
-      .sort(SORTS[sortKey]);
+    const rawQ = String(req.query.q || '').trim();
+    const malId = parseMalHash(rawQ);
+    const q = normalizeSearch(rawQ);
+    const filter = ['with_filler', 'all', 'canon'].includes(req.query.filter) ? req.query.filter : 'with_filler';
+    const orderSql = ORDER_SQL[req.query.sort] || ORDER_SQL.episodes_desc;
+    const limit = Math.min(48, Math.max(1, Math.floor(Number(req.query.limit)) || 24));
+    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+    const offset = (page - 1) * limit;
+
+    const where = [];
+    const params = [];
+    if (filter === 'with_filler') where.push('(filler_count + mixed_count + recap_count) > 0');
+    else if (filter === 'canon') where.push('(filler_count + mixed_count + recap_count) = 0');
+
+    if (malId !== null) {
+      where.push('mal_id = ?');
+      params.push(malId);
+    } else if (q) {
+      const like = `%${q.replace(/[%_]/g, '')}%`;
+      where.push('(LOWER(title) LIKE ? OR LOWER(title_fa) LIKE ? OR LOWER(slug) LIKE ?)');
+      params.push(like, like, like);
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const total = fillersDb.prepare(`SELECT COUNT(*) AS n FROM filler_shows ${whereSql}`).get(...params).n;
+    const rows = fillersDb
+      .prepare(`SELECT * FROM filler_shows ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`)
+      .all(...params, limit, offset);
+
+    const items = rows.map((row) => {
+      const eps = listEpisodesStmt.all(row.slug);
+      const shaped = shapeShow(row);
+      shaped.ranges = computeRanges(eps);
+      return shaped;
+    });
 
     res.setHeader('Cache-Control', 'no-cache');
-    res.json({ ok: true, items: filtered });
+    res.json({ ok: true, items, total, page, limit, hasMore: offset + items.length < total });
   });
 
   // Fast single-request lookup for external apps (e.g. SS Player):
@@ -570,14 +594,28 @@ export const registerFillerRoutes = (app, { writeLimiter }) => {
     const rawQ = String(req.query.q || '').trim();
     const malId = parseMalHash(rawQ);
     const q = normalizeSearch(rawQ);
-    const rows = fillersDb.prepare('SELECT * FROM filler_shows ORDER BY updated_at DESC').all();
-    const items = rows
-      .filter((row) => {
-        if (malId !== null) return row.mal_id === malId;
-        return !q || normalizeSearch(row.title).includes(q) || normalizeSearch(row.title_fa).includes(q) || normalizeSearch(row.slug).includes(q);
-      })
-      .map((row) => shapeShow(row));
-    res.json({ items });
+    const limit = Math.min(100, Math.max(1, Math.floor(Number(req.query.limit)) || 40));
+    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+    const offset = (page - 1) * limit;
+
+    const where = [];
+    const params = [];
+    if (malId !== null) {
+      where.push('mal_id = ?');
+      params.push(malId);
+    } else if (q) {
+      const like = `%${q.replace(/[%_]/g, '')}%`;
+      where.push('(LOWER(title) LIKE ? OR LOWER(title_fa) LIKE ? OR LOWER(slug) LIKE ?)');
+      params.push(like, like, like);
+    }
+
+    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+    const total = fillersDb.prepare(`SELECT COUNT(*) AS n FROM filler_shows ${whereSql}`).get(...params).n;
+    const rows = fillersDb
+      .prepare(`SELECT * FROM filler_shows ${whereSql} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
+      .all(...params, limit, offset);
+
+    res.json({ items: rows.map((row) => shapeShow(row)), total, page, hasMore: offset + rows.length < total });
   });
 
   app.get('/api/admin/x/catalog/fillers/bulk', requireAdmin, (_req, res) => {

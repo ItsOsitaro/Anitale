@@ -13,8 +13,12 @@ export default function FillersPage() {
   const editable = can('catalog', 'edit');
 
   const [shows, setShows] = useState([]);
+  const [showsTotal, setShowsTotal] = useState(0);
+  const [showsPage, setShowsPage] = useState(1);
+  const [showsHasMore, setShowsHasMore] = useState(false);
   const [listQ, setListQ] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Catalog search to add/fetch a new anime
   const [catQ, setCatQ] = useState('');
@@ -83,20 +87,25 @@ export default function FillersPage() {
     }
   };
 
-  const loadShows = useCallback(async (q = listQ) => {
-    setLoading(true);
+  const loadShows = useCallback(async (q = listQ, page = 1, append = false) => {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     try {
-      const res = await api.fillersList(q);
-      setShows(res.items || []);
+      const res = await api.fillersList(q, page);
+      setShows((prev) => (append ? [...prev, ...(res.items || [])] : (res.items || [])));
+      setShowsTotal(res.total ?? (res.items || []).length);
+      setShowsPage(page);
+      setShowsHasMore(Boolean(res.hasMore));
     } catch (e) {
       notify(errText(e, t), 'error');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [listQ, notify, t]);
 
   useEffect(() => {
-    const timer = setTimeout(() => loadShows(listQ), 200);
+    const timer = setTimeout(() => loadShows(listQ, 1, false), 200);
     return () => clearTimeout(timer);
   }, [listQ, loadShows]);
 
@@ -383,7 +392,7 @@ export default function FillersPage() {
               value={listQ}
               onChange={(e) => setListQ(e.target.value)}
             />
-            <span className="adm-muted">{t('flCountShows', { n: shows.length })}</span>
+            <span className="adm-muted">{t('flCountShows', { n: showsTotal })}</span>
           </div>
 
           {loading ? (
@@ -391,21 +400,34 @@ export default function FillersPage() {
           ) : shows.length === 0 ? (
             <p className="adm-empty">{t('flEmpty')}</p>
           ) : (
-            <ul className="fl-show-list">
-              {shows.map((s) => (
-                <li key={s.slug} className={activeSlug === s.slug ? 'is-active' : ''}>
-                  <button type="button" className="fl-show-btn" onClick={() => openShow(s.slug)}>
-                    {s.cover && <img src={adminCover(coverUrl(s.cover, 120), s.coverVersion)} alt="" className="adm-thumb" />}
-                    <span className="fl-show-info">
-                      <strong>{s.title}</strong>
-                      <small className="adm-muted">
-                        {t('flShowStats', { total: s.totalEpisodes, filler: s.fillerCount, pct: s.fillerPercent })}
-                      </small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="fl-show-list">
+                {shows.map((s) => (
+                  <li key={s.slug} className={activeSlug === s.slug ? 'is-active' : ''}>
+                    <button type="button" className="fl-show-btn" onClick={() => openShow(s.slug)}>
+                      {s.cover && <img src={adminCover(coverUrl(s.cover, 120), s.coverVersion)} alt="" className="adm-thumb" />}
+                      <span className="fl-show-info">
+                        <strong>{s.title}</strong>
+                        <small className="adm-muted">
+                          {t('flShowStats', { total: s.totalEpisodes, filler: s.fillerCount, pct: s.fillerPercent })}
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {showsHasMore && (
+                <button
+                  type="button"
+                  className="adm-btn"
+                  style={{ width: '100%', marginBlockStart: '10px' }}
+                  disabled={loadingMore}
+                  onClick={() => loadShows(listQ, showsPage + 1, true)}
+                >
+                  {loadingMore ? t('loading') : t('cmMore')}
+                </button>
+              )}
+            </>
           )}
         </section>
 

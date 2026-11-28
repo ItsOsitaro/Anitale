@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSiteLang } from './i18n.js';
 import { mediaHref, seoTitle } from './catalog.js';
@@ -55,36 +55,67 @@ function StackedBar({ show }) {
 function FillersIndex() {
   const { lang, t } = useSiteLang();
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState('recent');
+  const [filter, setFilter] = useState('with_filler');
+  const [sort, setSort] = useState('episodes_desc');
   const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
+  const sentinelRef = useRef(null);
 
   useEffect(() => {
     document.title = `${t('fillersTitle')} ${t('pageTitles').suffix}`;
   }, [t]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
+  const effectiveFilter = q.trim() && filter === 'with_filler' ? 'all' : filter;
+
+  const fetchPage = useCallback(async (nextPage, append) => {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     setError(false);
-    const timer = setTimeout(() => {
-      const params = new URLSearchParams({ sort });
+    try {
+      const params = new URLSearchParams({
+        sort,
+        filter: effectiveFilter,
+        page: String(nextPage),
+        limit: '24',
+      });
       if (q.trim()) params.set('q', q.trim());
-      fetch(`/api/fillers?${params.toString()}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP'))))
-        .then((data) => {
-          if (!cancelled) setItems(data?.items || []);
-        })
-        .catch(() => {
-          if (!cancelled) setError(true);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-    }, 180);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [q, sort]);
+      const res = await fetch(`/api/fillers?${params.toString()}`);
+      if (!res.ok) throw new Error('HTTP');
+      const data = await res.json();
+      setItems((prev) => (append ? [...prev, ...(data?.items || [])] : (data?.items || [])));
+      setTotal(data?.total ?? 0);
+      setPage(nextPage);
+      setHasMore(Boolean(data?.hasMore));
+    } catch {
+      if (!append) setError(true);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, [q, sort, effectiveFilter]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => fetchPage(1, false), 180);
+    return () => clearTimeout(timer);
+  }, [fetchPage]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || loading || loadingMore) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) fetchPage(page + 1, true);
+      },
+      { rootMargin: '320px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, page, fetchPage]);
 
   return (
     <main className="page-shell fillers-page">
@@ -116,12 +147,33 @@ function FillersIndex() {
         <label className="fillers-sort">
           <span>{t('fillersSortLabel')}</span>
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="recent">{t('fillersSort_recent')}</option>
+            <option value="episodes_desc">{t('fillersSort_episodes_desc')}</option>
             <option value="percent_desc">{t('fillersSort_percent_desc')}</option>
             <option value="percent_asc">{t('fillersSort_percent_asc')}</option>
+            <option value="recent">{t('fillersSort_recent')}</option>
             <option value="title">{t('fillersSort_title')}</option>
           </select>
         </label>
+      </div>
+
+      <div className="fillers-filter-row">
+        <div className="fillers-ep-tabs" role="tablist">
+          {['with_filler', 'all', 'canon'].map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={effectiveFilter === key}
+              className={`filler-ep-tab${effectiveFilter === key ? ' is-active' : ''}`}
+              onClick={() => setFilter(key)}
+            >
+              {t(`fillersFilter_${key}`)}
+            </button>
+          ))}
+        </div>
+        {!loading && !error && (
+          <span className="fillers-count">{t('fillersTotalCount', { n: formatNumber(total, lang) })}</span>
+        )}
       </div>
 
       {loading ? (
@@ -131,37 +183,42 @@ function FillersIndex() {
       ) : items.length === 0 ? (
         <p className="fillers-state">{q ? t('fillersNoMatch') : t('fillersEmpty')}</p>
       ) : (
-        <div className="fillers-grid">
-          {items.map((item) => (
-            <Link key={item.slug} to={mediaHref(item, 'fillers')} className="filler-card">
-              <div className="filler-card__top">
-                {item.cover && (
-                  <img
-                    className="filler-card__cover"
-                    src={fillerCover(item, 240)}
-                    alt={item.title}
-                    loading="lazy"
-                  />
-                )}
-                <div className="filler-card__meta">
-                  <strong dir="ltr">{item.title}</strong>
-                  <div className="filler-card__badges">
-                    <span className="filler-pct">{t('fillersPctBadge', { pct: formatNumber(item.fillerPercent, lang) })}</span>
-                    <span>{t('fillersTotalEps', { n: formatNumber(item.totalEpisodes, lang) })}</span>
+        <>
+          <div className="fillers-grid">
+            {items.map((item) => (
+              <Link key={item.slug} to={mediaHref(item, 'fillers')} className="filler-card">
+                <div className="filler-card__top">
+                  {item.cover && (
+                    <img
+                      className="filler-card__cover"
+                      src={fillerCover(item, 240)}
+                      alt={item.title}
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="filler-card__meta">
+                    <strong dir="ltr">{item.title}</strong>
+                    <div className="filler-card__badges">
+                      <span className="filler-pct">{t('fillersPctBadge', { pct: formatNumber(item.fillerPercent, lang) })}</span>
+                      <span>{t('fillersTotalEps', { n: formatNumber(item.totalEpisodes, lang) })}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <StackedBar show={item} />
-              <div className="filler-card__summary">
-                <span>
-                  <b>{t('flKind_filler')}:</b>{' '}
-                  {formatRangeList(item.ranges?.filler?.slice(0, 4), lang, t)}
-                  {(item.ranges?.filler?.length || 0) > 4 ? ' …' : ''}
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+                <StackedBar show={item} />
+                <div className="filler-card__summary">
+                  <span>
+                    <b>{t('flKind_filler')}:</b>{' '}
+                    {formatRangeList(item.ranges?.filler?.slice(0, 4), lang, t)}
+                    {(item.ranges?.filler?.length || 0) > 4 ? ' …' : ''}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div ref={sentinelRef} className="fillers-sentinel">
+            {loadingMore && <span>{t('loading')}</span>}
+          </div>
+        </>
       )}
     </main>
   );

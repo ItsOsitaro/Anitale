@@ -155,7 +155,11 @@ export const api = {
   usersRemove: (username) => request('DELETE', `/api/admin/users/${encodeURIComponent(username)}`),
   usersRemoveEntry: (username, mediaType, slug) => request('DELETE', `/api/admin/users/${encodeURIComponent(username)}/entries/${mediaType}/${encodeURIComponent(slug)}`),
   stats: () => request('GET', '/api/admin/stats'),
-  fillersList: (q = '') => request('GET', `/api/admin/x/catalog/fillers${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+  fillersList: (q = '', page = 1) => {
+    const params = new URLSearchParams({ page: String(page), limit: '40' });
+    if (q) params.set('q', q);
+    return request('GET', `/api/admin/x/catalog/fillers?${params.toString()}`);
+  },
   fillersGet: (slug) => request('GET', `/api/admin/x/catalog/fillers/${encodeURIComponent(slug)}`),
   fillersFetch: (slug, overwrite = false) => request('POST', '/api/admin/x/catalog/fillers/fetch', { slug, overwrite }),
   fillersInit: (slug, totalEpisodes) => request('POST', '/api/admin/x/catalog/fillers/init', { slug, totalEpisodes }),
