@@ -32,6 +32,8 @@ export default function MobileSearchOverlay({ open, onClose }) {
   const showSensitive = useShowSensitive();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState(readRecent);
+  const [searchStatus, setSearchStatus] = useState('idle');
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const navigate = useNavigate();
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
@@ -40,16 +42,31 @@ export default function MobileSearchOverlay({ open, onClose }) {
   // The server searches every title; the browser only holds the popular core.
   const [results, setResults] = useState([]);
   useEffect(() => {
-    if (!trimmed) { setResults([]); return undefined; }
+    if (!trimmed) { setResults([]); setSearchStatus('idle'); return undefined; }
     let alive = true;
+    setResults([]);
+    setSearchStatus('loading');
     const timer = setTimeout(() => {
       fetch(`/api/search/full?q=${encodeURIComponent(trimmed)}&limit=40${showSensitive ? '' : '&sfw=1'}`)
-        .then((r) => r.json())
-        .then((data) => { if (alive) setResults((data.items || []).map((r) => ({ item: rowToCard(r), mediaType: r.kind }))); })
-        .catch(() => { if (alive) setResults([]); });
+        .then((response) => {
+          if (!response.ok) throw new Error('Search failed');
+          return response.json();
+        })
+        .then((data) => {
+          if (!alive) return;
+          const next = (data.items || []).map((r) => ({ item: rowToCard(r), mediaType: r.kind }));
+          setResults(next);
+          setSearchStatus(next.length ? 'results' : 'empty');
+        })
+        .catch(() => {
+          if (alive) {
+            setResults([]);
+            setSearchStatus('error');
+          }
+        });
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
-  }, [trimmed, showSensitive]);
+  }, [trimmed, showSensitive, searchAttempt]);
 
   const popular = useMemo(
     () => [...anime].sort((a, b) => (b.weightedScore ?? b.sampleScore ?? 0) - (a.weightedScore ?? a.sampleScore ?? 0)).slice(0, 5).map((item) => ({ item, mediaType: 'anime' })),
@@ -170,7 +187,18 @@ export default function MobileSearchOverlay({ open, onClose }) {
               </section>
             )}
           </>
-        ) : results.length === 0 ? (
+        ) : searchStatus === 'idle' || searchStatus === 'loading' ? (
+          <div className="mobile-search__loading" role="status" aria-busy="true">
+            <p>{t('mcSearching')}</p>
+            <div className="mobile-search__skeletons" aria-hidden="true"><span /><span /><span /></div>
+          </div>
+        ) : searchStatus === 'error' ? (
+          <div className="mobile-catalog__empty" role="alert">
+            <Search width={36} height={36} aria-hidden="true" />
+            <h2>{t('mcSearchFailed')}</h2>
+            <button type="button" className="mobile-catalog__empty-btn" onClick={() => setSearchAttempt((n) => n + 1)}>{t('retryAction')}</button>
+          </div>
+        ) : searchStatus === 'empty' ? (
           <div className="mobile-catalog__empty" role="status">
             <Search width={36} height={36} aria-hidden="true" />
             <h2>{t('mcNoResults')}</h2>

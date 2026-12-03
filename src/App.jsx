@@ -1570,7 +1570,10 @@ function WithHeader({ theme, onThemeChange, children }) {
   );
 }
 
-function AppRoutes({ theme, onThemeChange }) {
+const catalogIndependentPaths = new Set(['/login', '/register', '/forgot', '/reset-password', '/verify-email', '/apps', '/fillers', '/developers']);
+
+function AppRoutes({ theme, onThemeChange, catalogStatus, onRetryCatalog }) {
+  const { t } = useSiteLang();
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
   useScrollMemory(pathname, { skip: pathname.startsWith('/admin') });
@@ -1579,6 +1582,19 @@ function AppRoutes({ theme, onThemeChange }) {
     if (pathname.startsWith('/admin')) return;
     try { navigator.sendBeacon?.('/api/hit', new Blob([JSON.stringify({ path: pathname })], { type: 'application/json' })); } catch { /* counting is optional */ }
   }, [pathname]);
+  const routePath = pathname.replace(/\/+$/, '') || '/';
+  const isolated = /^\/(admin|apps)(\/|$)/i.test(routePath);
+  const needsCatalog = !isolated && !catalogIndependentPaths.has(routePath.toLowerCase()) && !/^\/fillers\//i.test(routePath);
+  if (needsCatalog && catalogStatus === 'loading') {
+    const skeleton = <CatalogSkeleton />;
+    return isMobile && !isolated ? <><AnnouncementBar /><MobileShell>{skeleton}</MobileShell></> : skeleton;
+  }
+  if (needsCatalog && catalogStatus === 'error') {
+    const message = <div className="mobile-catalog-state" role="alert"><p>{t('loadError')}</p><button type="button" className="mobile-catalog__empty-btn" onClick={onRetryCatalog}>{t('retryAction')}</button></div>;
+    return isMobile && !isolated
+      ? <><AnnouncementBar /><MobileShell>{message}</MobileShell></>
+      : <><AnnouncementBar /><main className="app-state" role="alert"><p>{t('loadError')}</p><button type="button" className="btn-inline" onClick={onRetryCatalog}>{t('retryAction')}</button></main></>;
+  }
   const routes = (
     <Suspense fallback={<CatalogSkeleton />}>
       <Routes>
@@ -1618,7 +1634,6 @@ function AppRoutes({ theme, onThemeChange }) {
       </Routes>
     </Suspense>
   );
-  const isolated = pathname.startsWith('/admin') || pathname.startsWith('/apps');
   if (isMobile && !isolated) {
     return <><AnnouncementBar /><MobileShell>{routes}</MobileShell></>;
   }
@@ -1628,16 +1643,18 @@ function AppRoutes({ theme, onThemeChange }) {
 
 function CatalogSkeleton() {
   return (
-    <main className="app-loading" aria-busy="true">
+    <div className="app-loading" role="status" aria-busy="true">
       <img className="loading-brand" src="/logo-badge.svg" alt="" aria-hidden="true" width="138" height="66" />
       <div className="loading-grid">
         {Array.from({ length: 8 }).map((_, index) => (
           <Skeleton key={index} className="loading-card" />
         ))}
       </div>
-    </main>
+    </div>
   );
 }
+
+const EMPTY_CATALOG = [];
 
 function AppRoot() {
   const { theme, setTheme } = useTheme();
@@ -1652,12 +1669,18 @@ function AppRoot() {
   const [animeCatalog, setAnimeCatalog] = useState(null);
   const [mangaCatalog, setMangaCatalog] = useState([]);
   const [loadError, setLoadError] = useState(false);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
 
   const t = useMemo(() => makeSiteT(lang), [lang]);
 
   const setLang = (next) => {
     setLangState(next);
     try { localStorage.setItem('siteLang', next); } catch { /* ignore */ }
+  };
+
+  const retryCatalog = () => {
+    setLoadError(false);
+    setCatalogAttempt((attempt) => attempt + 1);
   };
 
   useEffect(() => {
@@ -1673,7 +1696,7 @@ function AppRoot() {
       if (isActive && Array.isArray(items)) setMangaCatalog(items);
     }).catch(() => { /* manga stays empty */ });
     return () => { isActive = false; };
-  }, []);
+  }, [catalogAttempt]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -1682,18 +1705,13 @@ function AppRoot() {
 
   const langContext = useMemo(() => ({ lang, setLang, t }), [lang, t]);
 
-  if (!animeCatalog) {
-    return <CatalogSkeleton />;
-  }
   return (
     <UserProvider>
       <SiteLangContext.Provider value={langContext}>
         <MangaCatalogContext.Provider value={mangaCatalog}>
-        <CatalogContext.Provider value={animeCatalog}>
+        <CatalogContext.Provider value={animeCatalog ?? EMPTY_CATALOG}>
           <BrowserRouter>
-            {loadError && !animeCatalog.length
-              ? <main className="app-state">{t('loadError')}</main>
-              : <AppRoutes theme={theme} onThemeChange={setTheme} />}
+            <AppRoutes theme={theme} onThemeChange={setTheme} catalogStatus={loadError ? 'error' : animeCatalog ? 'ready' : 'loading'} onRetryCatalog={retryCatalog} />
           </BrowserRouter>
         </CatalogContext.Provider>
         </MangaCatalogContext.Provider>

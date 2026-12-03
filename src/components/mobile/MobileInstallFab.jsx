@@ -46,11 +46,11 @@ export default function MobileInstallFab() {
       </button>
       {ios && showIosHelp && (
         <div id="mobile-install-ios-help" className="mobile-install-fab__help" role="status" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
-          {t('installIosStart')}
-          <span className="mobile-install-fab__step"><IosShareIcon /><bdi dir="ltr">Share</bdi></span>
-          {t('installIosAfterShare')}
-          <span className="mobile-install-fab__step"><IosAddHomeIcon /><bdi dir="ltr">Add to Home Screen</bdi></span>
-          {t('installIosFinish')}
+          <p className="mobile-install-fab__intro">{t('installIosStart')}</p>
+          <ol className="mobile-install-fab__steps">
+            <li className="mobile-install-fab__step"><span className="mobile-install-fab__step-number">1</span><IosShareIcon /><bdi dir="ltr">Share</bdi></li>
+            <li className="mobile-install-fab__step"><span className="mobile-install-fab__step-number">2</span><IosAddHomeIcon /><bdi dir="ltr">Add to Home Screen</bdi></li>
+          </ol>
         </div>
       )}
     </div>

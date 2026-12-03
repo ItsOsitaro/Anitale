@@ -181,7 +181,16 @@ function FillersIndex() {
       ) : error ? (
         <p className="fillers-state">{t('fillersLoadError')}</p>
       ) : items.length === 0 ? (
-        <p className="fillers-state">{q ? t('fillersNoMatch') : t('fillersEmpty')}</p>
+        <div className="fillers-state mobile-fillers-empty" role="status">
+          <p>{q ? t('fillersNoMatch') : t('fillersEmpty')}</p>
+          {q ? (
+            <button type="button" className="btn-inline" onClick={() => setQ('')}>{t('fillersClearSearch')}</button>
+          ) : effectiveFilter !== 'all' ? (
+            <button type="button" className="btn-inline" onClick={() => setFilter('all')}>{t('fillersFilter_all')}</button>
+          ) : (
+            <Link className="btn-inline" to="/anime">{t('fillersBrowseAnime')}</Link>
+          )}
+        </div>
       ) : (
         <>
           <div className="fillers-grid">

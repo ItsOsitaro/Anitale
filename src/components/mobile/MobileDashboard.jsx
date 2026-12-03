@@ -252,7 +252,19 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
             )}
 
             {list.length === 0 ? (
-              <p className="mdash__none">{t('dashEmpty')}</p>
+              tabEntries.length === 0 ? (
+                <div className="mdash__none" role="status">
+                  <h3>{t('dashEmpty')}</h3>
+                  <p>{t('dashEmptyHint')}</p>
+                  <Link className="mdash__cta" to={tab === 'manga' ? '/manga' : '/anime'}>{t('dbBrowse')}</Link>
+                </div>
+              ) : (
+                <div className="mdash__none" role="status">
+                  <h3>{t('dashFilterNoMatch')}</h3>
+                  <p>{t('dashFilterEmptyHint')}</p>
+                  <button type="button" className="mdash__cta" onClick={() => { setFilter('all'); setTagFilter(''); setPlanSort('recent'); }}>{t('dashClearFilters')}</button>
+                </div>
+              )
             ) : (
               <ul className="mdash__list">
                 {list.map((entry) => {

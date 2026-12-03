@@ -26,6 +26,8 @@ export default function MobileRankingPage({ title, items, mediaType = 'anime', n
       {items.length === 0 && (
         <div className="mobile-catalog__empty" role="status">
           <h2>{t('mcNoResults')}</h2>
+          <p>{t('mcNoResultsHint')}</p>
+          <NavLink className="mobile-catalog__empty-btn" to="/anime">{t('mcBrowseAnime')}</NavLink>
         </div>
       )}
       <div className="mobile-rank-list">
