@@ -519,6 +519,23 @@
     line-height: 1.8;
   }
 
+  .mobile-install-fab__step {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--foreground);
+    font-weight: 800;
+    white-space: nowrap;
+    vertical-align: middle;
+    unicode-bidi: isolate;
+  }
+
+  .mobile-install-fab__step svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+  }
+
   /* Carousel: 12px gutters on both sides, 12px between slides, one card per snap.
      The card itself has NO margin, so it is exactly centered. */
   .mobile-hero-carousel {

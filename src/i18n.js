@@ -164,7 +164,7 @@ export const messages = {
     friendsOn: 'دنبال‌شده‌های تو که این را دارند',
     continueSeries: 'ادامه‌ی سریال', continueSeriesWhy: 'دنباله‌ی انیمه‌هایی که تمام کردی و هنوز در فهرستت نیستند.',
     forYou: 'به سلیقه‌ی تو', forYouWhy: 'بر اساس انیمه‌هایی که دوست داشتی؛ بیشتر {genres}.',
-    installApp: 'نصب انی‌تیل روی گوشی', installIos: 'برای نصب: دکمه‌ی اشتراک‌گذاری را بزن و «افزودن به صفحه‌ی اصلی» را انتخاب کن.',
+    installApp: 'نصب انی‌تیل روی گوشی', installIosStart: 'برای نصب انی‌تیل، پایین صفحه روی ', installIosAfterShare: ' بزن و بعد ', installIosFinish: ' را انتخاب کن.',
     alertsHint: 'انیمه‌هایی از فهرست «در حال تماشا» که امروز قسمت تازه‌شان پخش می‌شود.', alertsAria: 'امروز پخش می‌شود، {n} مورد دیده‌نشده', alertsEpisode: 'قسمت {n}', alertsWatched: '+۱ دیدم', alertsLater: 'بعداً', alertsSeen: 'دیده شد', alertsUpTo: 'تا قسمت {n} دیده‌ای', alertsPostponed: 'برای بعد',
     // Site accounts
     navAuth: 'ورود / ثبت‌نام', homeIntroLabel: 'معرفی انی‌تیل', homeIntro: 'کاتالوگ فارسی انیمه و مانگا؛ فهرست خودت را بساز، نقد بنویس و پیشنهاد بگیر.', authLogin: 'ورود به حساب', authRegister: 'ساخت حساب',
@@ -419,7 +419,7 @@ export const messages = {
     friendsOn: 'People you follow who have this',
     continueSeries: 'Continue the series', continueSeriesWhy: 'Sequels of anime you finished that are not on your list yet.',
     forYou: 'For you', forYouWhy: 'Based on the anime you liked, mostly {genres}.',
-    installApp: 'Install Anitale', installIos: 'To install: tap Share, then “Add to Home Screen”.',
+    installApp: 'Install Anitale', installIosStart: 'To install Anitale, tap ', installIosAfterShare: ', then ', installIosFinish: '.',
     alertsHint: 'Shows on your “watching” list with a new episode today.', alertsAria: 'Airing today, {n} unseen', alertsEpisode: 'Episode {n}', alertsWatched: '+1 watched', alertsLater: 'Later', alertsSeen: 'Watched', alertsUpTo: 'Watched up to episode {n}', alertsPostponed: 'Later',
     // Site accounts
     navAuth: 'Sign in / Join', homeIntroLabel: 'About Anitale', homeIntro: 'A Persian catalog of anime and manga: build your own list, write reviews and get recommendations.', authLogin: 'Sign in', authRegister: 'Create account',
