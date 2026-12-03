@@ -6,6 +6,13 @@ import { useUser } from '@/user';
 import { cn } from 'cn';
 import InstallButton from '@/components/InstallButton';
 
+const MORE_GROUPS = [
+  { title: 'moreScheduleGroup', paths: ['/seasonal', '/schedule'] },
+  { title: 'moreRankingsGroup', paths: ['/top/anime', '/top/manga', '/top/characters'] },
+  { title: 'moreExploreGroup', paths: ['/fillers', '/pick', '/genres', '/stacks', '/adapted', '/developers'] },
+];
+const MORE_LINKS = new Map(sidebarSections.flatMap((section) => section.links).map((link) => [link.to, link]));
+
 export default function MoreSheet({ open, onClose }) {
   const { t, lang, setLang } = useSiteLang();
   const dialogRef = useRef(null);
@@ -40,20 +47,24 @@ export default function MoreSheet({ open, onClose }) {
       >
         <div className="more-sheet__handle" aria-hidden="true" />
         <div className="more-sheet__groups">
-          {sidebarSections.map((group) => (
-            <section key={group.title.fa} className="more-sheet__group">
-              <h3 className="more-sheet__group-title">{L(group.title, lang)}</h3>
+          {MORE_GROUPS.map((group) => (
+            <section key={group.title} className="more-sheet__group">
+              <h3 className="more-sheet__group-title">{t(group.title)}</h3>
               <div className="more-sheet__tiles">
-                {group.links.map((link) => (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    className="more-sheet__tile"
-                    onClick={onClose}
-                  >
-                    {L(link.label, lang)}
-                  </Link>
-                ))}
+                {group.paths.map((path) => {
+                  const link = MORE_LINKS.get(path);
+                  if (!link) return null;
+                  return (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      className="more-sheet__tile"
+                      onClick={onClose}
+                    >
+                      {L(link.label, lang)}
+                    </Link>
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -69,16 +80,16 @@ export default function MoreSheet({ open, onClose }) {
             {t('langButton')}
           </button>
           {user?.me && (
-            <Link to="/account" className="more-sheet__footer-btn more-sheet__footer-link" onClick={onClose}>{t('accountTitle')}</Link>
-          )}
-          {user?.me && (
-            <button
-              type="button"
-              className="more-sheet__footer-btn"
-              onClick={() => { onClose(); user.logout(); }}
-            >
-              {t('dashLogout')}
-            </button>
+            <div className="more-sheet__account-actions">
+              <Link to="/account" className="more-sheet__footer-btn more-sheet__footer-link" onClick={onClose}>{t('accountTitle')}</Link>
+              <button
+                type="button"
+                className="more-sheet__footer-btn"
+                onClick={() => { onClose(); user.logout(); }}
+              >
+                {t('dashLogout')}
+              </button>
+            </div>
           )}
         </div>
       </div>

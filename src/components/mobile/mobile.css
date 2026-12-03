@@ -366,20 +366,32 @@
   text-decoration: none;
 }
 .more-sheet__footer {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 .more-sheet__footer-btn {
-  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   border-radius: 15px;
   background: var(--secondary);
   color: var(--secondary-foreground);
   border: none;
   font-weight: 700;
+}
+.more-sheet__footer-link {
+  text-decoration: none;
+}
+.more-sheet__account-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 @media (max-width: 820px) {
