@@ -68,11 +68,9 @@ export default function MobileHomePage({ picks, lang, t }) {
   return (
     <div className="mobile-home">
       {heroItems && heroItems.length > 0 && (
-        <div className="mobile-home__hero-wrap">
-          <HeroCarousel items={heroItems} />
-          <MobileInstallFab />
-        </div>
+        <HeroCarousel items={heroItems} />
       )}
+      <MobileInstallFab />
       <IntroStrip />
       <OnboardingPicker />
       <QuickChips />
