@@ -4,6 +4,7 @@ import { L, useSiteLang } from '@/i18n';
 import { mediaHref } from '@/catalog';
 import { displayTitle, selectCurrentSeasonPicks } from '@/home-data';
 import HeroCarousel from './HeroCarousel';
+import MobileInstallFab from './MobileInstallFab';
 import IntroStrip from '@/components/IntroStrip';
 import OnboardingPicker from '@/components/OnboardingPicker';
 import CommunityPicks from '@/components/CommunityPicks';
@@ -66,7 +67,12 @@ export default function MobileHomePage({ picks, lang, t }) {
 
   return (
     <div className="mobile-home">
-      {heroItems && heroItems.length > 0 && <HeroCarousel items={heroItems} />}
+      {heroItems && heroItems.length > 0 && (
+        <div className="mobile-home__hero-wrap">
+          <HeroCarousel items={heroItems} />
+          <MobileInstallFab />
+        </div>
+      )}
       <IntroStrip />
       <OnboardingPicker />
       <QuickChips />

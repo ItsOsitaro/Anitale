@@ -43,7 +43,7 @@ export default function MobileShell({ children }) {
         onAlerts={() => setAlertsOpen(true)}
         onSearch={() => setSearchOpen(true)}
         onLogin={() => navigate('/login')}
-        onAvatar={() => navigate('/dashboard')}
+        onLogout={() => user?.logout?.()}
       />
       <main className="mobile-shell__content" style={{ paddingBottom: focused ? 'calc(24px + env(safe-area-inset-bottom))' : 'calc(66px + 12px + env(safe-area-inset-bottom) + 16px)' }}>{children}</main>
       {!focused && <BottomTabBar onMore={() => setMoreOpen(true)} />}

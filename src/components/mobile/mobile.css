@@ -124,6 +124,66 @@
     touch-action: manipulation;
   }
 
+  .mobile-account {
+    position: relative;
+    flex: 0 0 auto;
+  }
+
+  .mobile-account__menu {
+    position: absolute;
+    inset-block-start: calc(100% + 8px);
+    inset-inline-end: 0;
+    z-index: 60;
+    display: grid;
+    gap: 2px;
+    width: min(260px, calc(100vw - 24px));
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 14px 32px -16px color-mix(in oklch, var(--foreground) 45%, transparent);
+  }
+
+  .mobile-account__name {
+    padding: 8px 10px 10px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-account__item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--foreground);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mobile-account__item:hover,
+  .mobile-account__item:focus-visible {
+    outline: none;
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .mobile-account__item--logout {
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 12px 12px;
+  }
+
   .mobile-topbar__avatar-img {
     width: 36px;
     height: 36px;
@@ -365,34 +425,6 @@
   font-weight: 700;
   text-decoration: none;
 }
-.more-sheet__footer {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.more-sheet__footer-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border-radius: 15px;
-  background: var(--secondary);
-  color: var(--secondary-foreground);
-  border: none;
-  font-weight: 700;
-}
-.more-sheet__footer-link {
-  text-decoration: none;
-}
-.more-sheet__account-actions {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
 
 @media (max-width: 820px) {
   .mobile-home {
@@ -438,6 +470,55 @@
     max-width: 100%;
     min-width: 0;
     margin-bottom: 0;
+  }
+
+  .mobile-home__hero-wrap {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mobile-install-fab {
+    position: absolute;
+    inset-block-start: 22px;
+    inset-inline-start: 24px;
+    z-index: 4;
+  }
+
+  .mobile-install-fab__button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+    border-radius: 50%;
+    background: color-mix(in oklch, var(--card) 86%, transparent);
+    color: var(--primary-text);
+    box-shadow: 0 8px 20px -10px color-mix(in oklch, var(--foreground) 55%, transparent);
+    backdrop-filter: blur(12px) saturate(1.4);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .mobile-install-fab__button:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  .mobile-install-fab__help {
+    position: absolute;
+    inset-block-start: 56px;
+    inset-inline-start: 0;
+    width: min(250px, calc(100vw - 48px));
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--foreground);
+    box-shadow: 0 10px 24px -12px color-mix(in oklch, var(--foreground) 50%, transparent);
+    font-size: 12px;
+    line-height: 1.8;
   }
 
   /* Carousel: 12px gutters on both sides, 12px between slides, one card per snap.

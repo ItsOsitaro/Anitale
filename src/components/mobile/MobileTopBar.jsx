@@ -1,5 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronRight, LogIn, Menu, Moon, Search, Sun } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useSiteLang } from '@/i18n';
 import { useTheme } from '@/theme-context.jsx';
 import { cn } from 'cn';
@@ -9,7 +10,7 @@ export default function MobileTopBar({
   user,
   onSearch,
   onLogin,
-  onAvatar,
+  onLogout,
   onBack,
   onMore,
   alerts,
@@ -17,9 +18,31 @@ export default function MobileTopBar({
   onAlerts,
   className,
 }) {
-  const { t } = useSiteLang();
+  const { t, lang, setLang } = useSiteLang();
   const { isDark, toggle } = useTheme();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef(null);
   const bellCount = (alerts?.unread || 0) + (notifications?.unread || 0);
+
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (!accountRef.current?.contains(event.target)) setAccountOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountOpen]);
+
+  useEffect(() => {
+    if (!user) setAccountOpen(false);
+  }, [user]);
 
   return (
     <header className={cn('mobile-topbar', className)} aria-label="نوار بالای صفحه">
@@ -76,23 +99,53 @@ export default function MobileTopBar({
       ) : null}
 
       {user ? (
-        <button type="button" className="mobile-topbar__avatar" onClick={onAvatar} aria-label={t('userKind')}>
-          {user.avatarUrl ? (
-            <img
-              className="mobile-topbar__avatar-img"
-              src={user.avatarUrl}
-              alt=""
-              width={36}
-              height={36}
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <span className="mobile-topbar__avatar-initials">
-              {typeof user.name === 'string' && user.name.length > 0 ? user.name[0] : '?'}
-            </span>
+        <div className="mobile-account" ref={accountRef}>
+          <button
+            type="button"
+            className="mobile-topbar__avatar"
+            onClick={() => setAccountOpen((open) => !open)}
+            aria-label={t('accountMenu')}
+            aria-expanded={accountOpen}
+            aria-controls={accountOpen ? 'mobile-account-menu' : undefined}
+          >
+            {user.avatarUrl ? (
+              <img
+                className="mobile-topbar__avatar-img"
+                src={user.avatarUrl}
+                alt=""
+                width={36}
+                height={36}
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <span className="mobile-topbar__avatar-initials">
+                {typeof user.name === 'string' && user.name.length > 0 ? user.name[0] : '?'}
+              </span>
+            )}
+          </button>
+          {accountOpen && (
+            <div id="mobile-account-menu" className="mobile-account__menu" aria-label={t('accountMenu')}>
+              <div className="mobile-account__name">{user.name}</div>
+              <Link className="mobile-account__item" to="/dashboard" onClick={() => setAccountOpen(false)}>{t('tabMyList')}</Link>
+              <Link className="mobile-account__item" to="/account" onClick={() => setAccountOpen(false)}>{t('accountTitle')}</Link>
+              <button
+                type="button"
+                className="mobile-account__item"
+                onClick={() => setLang(lang === 'fa' ? 'en' : 'fa')}
+              >
+                {t('languageAction')} · {t('langButton')}
+              </button>
+              <button
+                type="button"
+                className="mobile-account__item mobile-account__item--logout"
+                onClick={() => { setAccountOpen(false); onLogout?.(); }}
+              >
+                {t('dashLogout')}
+              </button>
+            </div>
           )}
-        </button>
+        </div>
       ) : (
         <button type="button" className="mobile-topbar__login" onClick={onLogin} aria-label={t('authSubmitLogin')}>
           <LogIn width={16} height={16} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" />
