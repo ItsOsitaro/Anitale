@@ -7,7 +7,8 @@ import { useVisibleCatalog } from '@/catalog-context';
 import { useShowSensitive } from '@/lib/catalog-rules';
 import { displayTitle } from '@/home-data';
 import { useSiteLang } from '@/i18n';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
+import { formatNumber, formatScore } from '@/lib/digits.js';
 
 const RECENT_KEY = 'anitaleRecentSearches';
 const MAX_RECENT = 6;
@@ -44,10 +45,11 @@ export default function MobileSearchOverlay({ open, onClose }) {
   useEffect(() => {
     if (!trimmed) { setResults([]); setSearchStatus('idle'); return undefined; }
     let alive = true;
+    const controller = new AbortController();
     setResults([]);
     setSearchStatus('loading');
     const timer = setTimeout(() => {
-      fetch(`/api/search/full?q=${encodeURIComponent(trimmed)}&limit=40${showSensitive ? '' : '&sfw=1'}`)
+      fetch(`/api/search/full?q=${encodeURIComponent(trimmed)}&limit=40${showSensitive ? '' : '&sfw=1'}`, { signal: controller.signal })
         .then((response) => {
           if (!response.ok) throw new Error('Search failed');
           return response.json();
@@ -65,7 +67,7 @@ export default function MobileSearchOverlay({ open, onClose }) {
           }
         });
     }, 250);
-    return () => { alive = false; clearTimeout(timer); };
+    return () => { alive = false; clearTimeout(timer); controller.abort(); };
   }, [trimmed, showSensitive, searchAttempt]);
 
   const popular = useMemo(
@@ -126,15 +128,15 @@ export default function MobileSearchOverlay({ open, onClose }) {
     return (
       <li key={`${mediaType}-${item.slug}`}>
         <Link className="mobile-search__row" to={mediaHref(item, mediaType)} onClick={() => { remember(); onClose(); }}>
-          <img src={coverUrl(item.image, 120)} alt="" width="40" height="56" loading="lazy" decoding="async" />
+          <img src={coverUrl(item.image, 120)} alt="" width="40" height="56" loading="lazy" decoding="async" onError={hideBrokenCover} />
           <span className="mobile-search__row-copy">
             <span className="mobile-search__row-title">{title}</span>
             <span className="mobile-search__row-meta">
               {mediaType === 'manga' ? t('breadcrumbManga') : t('breadcrumbAnime')}
-              {item.year ? <><span aria-hidden="true"> · </span><span dir="ltr">{item.year}</span></> : null}
+              {item.year ? <><span aria-hidden="true"> · </span><span dir="ltr">{formatNumber(item.year, lang, { useGrouping: false })}</span></> : null}
             </span>
           </span>
-          {item.sampleScore ? <span className="mobile-rank-row__score" dir="ltr">{item.sampleScore}</span> : null}
+          {item.sampleScore ? <span className="mobile-rank-row__score" dir="ltr">{formatScore(item.sampleScore, lang)}</span> : null}
         </Link>
       </li>
     );

@@ -1163,7 +1163,7 @@ function DetailPage({ item, mediaType, theme, onThemeChange, pageData = null }) 
   }, [navKey, isMobile]);
 
   const toggleSaved = () => {
-    user.toggle(mediaType, item.slug);
+    return user.toggle(mediaType, item.slug);
   };
 
   // Five MAL-style list statuses; the watching label reads for manga too.

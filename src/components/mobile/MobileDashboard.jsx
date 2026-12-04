@@ -8,7 +8,8 @@ import EntrySheet from './EntrySheet';
 import EditProfileSheet from './EditProfileSheet';
 import { entryTotal, initialOf, progressPercent } from './entry-utils';
 import { cn } from 'cn';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
+import { formatNumber } from '@/lib/digits.js';
 
 const STATUS_ORDER = ['watching', 'completed', 'on_hold', 'dropped', 'planned'];
 
@@ -108,8 +109,8 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
       </header>
 
       <div className="mdash__stats" role="list">
-        <div role="listitem"><strong>{entries.anime.length}</strong><span>{t('dashAnimeTab')}</span></div>
-        <div role="listitem"><strong>{entries.manga.length}</strong><span>{t('dashMangaTab')}</span></div>
+        <div role="listitem"><strong>{formatNumber(entries.anime.length, lang)}</strong><span>{t('dashAnimeTab')}</span></div>
+        <div role="listitem"><strong>{formatNumber(entries.manga.length, lang)}</strong><span>{t('dashMangaTab')}</span></div>
         <div role="listitem"><strong dir="ltr">{avg}</strong><span>{t('dashAvgRating')}</span></div>
       </div>
 
@@ -133,7 +134,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                   return (
                     <article key={`${mediaType}-${entry.slug}`} className="going-card">
                       <Link to={item ? mediaHref(item, mediaType) : '#'} className="going-card__cover" aria-label={item ? displayTitle(item, lang) : entry.slug}>
-                        {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" /> : <span>{entry.slug.slice(0, 2)}</span>}
+                        {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" onError={hideBrokenCover} /> : <span>{entry.slug.slice(0, 2)}</span>}
                       </Link>
                       <div className="going-card__body">
                         <button type="button" className="going-card__title" onClick={() => setSelected({ mediaType, slug: entry.slug })} dir="auto">
@@ -166,7 +167,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                   <li key={genre}>
                     <span className="mdash__taste-name">{genre}</span>
                     <span className="mdash__taste-bar" aria-hidden="true"><span style={{ width: `${share}%` }} /></span>
-                    <span className="mdash__taste-count" dir="ltr">{count}</span>
+                    <span className="mdash__taste-count">{formatNumber(count, lang)}</span>
                   </li>
                 ))}
               </ul>
@@ -202,7 +203,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                   onClick={() => { setTab(mediaType); setFilter('all'); setTagFilter(''); setPlanSort('recent'); }}
                 >
                   {t(mediaType === 'anime' ? 'dashAnimeTab' : 'dashMangaTab')}
-                  <span className="mdash__tabcount" dir="ltr">{entries[mediaType].length}</span>
+                  <span className="mdash__tabcount">{formatNumber(entries[mediaType].length, lang)}</span>
                 </button>
               ))}
             </div>
@@ -218,7 +219,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                     onClick={() => setFilter(key)}
                   >
                     {key === 'all' ? t('dashFilterAll') : statusLabel(key, tab)}
-                    <span className="mdash__chipcount" dir="ltr">{counts[key]}</span>
+                    <span className="mdash__chipcount">{formatNumber(counts[key], lang)}</span>
                   </button>
                 ))}
               </div>
@@ -235,7 +236,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                     onClick={() => setTagFilter(activeTag === tag ? '' : tag)}
                   >
                     <span dir="auto">{tag}</span>
-                    <span className="mdash__chipcount" dir="ltr">{tagCounts[tag]}</span>
+                    <span className="mdash__chipcount">{formatNumber(tagCounts[tag], lang)}</span>
                   </button>
                 ))}
                 {filter === 'planned' && (
@@ -274,7 +275,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                     <li key={entry.slug}>
                       <button type="button" className="lib-row" onClick={() => setSelected({ mediaType: tab, slug: entry.slug })}>
                         <span className="lib-row__cover">
-                          {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" /> : <span>{entry.slug.slice(0, 2)}</span>}
+                          {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" onError={hideBrokenCover} /> : <span>{entry.slug.slice(0, 2)}</span>}
                         </span>
                         <span className="lib-row__copy">
                           <span className="lib-row__title" dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span>
@@ -284,7 +285,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                           {entry.progress != null && <ProgressBar entry={entry} total={total} />}
                         </span>
                         <span className="lib-row__score" aria-label={t('ratingAria')}>
-                          {entry.rating != null ? <><strong dir="ltr">{entry.rating}</strong><small dir="ltr">/10</small></> : <span aria-hidden="true">—</span>}
+                          {entry.rating != null ? <><strong dir="ltr">{formatNumber(entry.rating, lang)}</strong><small dir="ltr">/10</small></> : <span aria-hidden="true">—</span>}
                         </span>
                       </button>
                     </li>

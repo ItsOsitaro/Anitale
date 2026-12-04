@@ -3,7 +3,7 @@ import { Star } from 'lucide-react';
 import { mediaHref } from '@/catalog';
 import { displayTitle } from '@/home-data';
 import { useSiteLang } from '@/i18n';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { formatNumber, formatScore } from '@/lib/digits.js';
 
 export default function PosterCard({ item, mediaType = 'anime' }) {
@@ -22,6 +22,7 @@ export default function PosterCard({ item, mediaType = 'anime' }) {
           decoding="async"
           width="124"
           height="178"
+          onError={hideBrokenCover}
         />
         {showScore && (
           <span className="mobile-poster-card__badge">

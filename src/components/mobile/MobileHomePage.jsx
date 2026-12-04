@@ -13,7 +13,7 @@ import SectionHeader from './SectionHeader';
 import Rail from './Rail';
 import PosterCard from './PosterCard';
 import RankRow from './RankRow';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { genreLabel } from '@/lib/genre-kinds';
 
 function WideCard({ item }) {
@@ -23,7 +23,7 @@ function WideCard({ item }) {
   return (
     <article className="mobile-wide-card">
       <Link className="mobile-wide-card__link" to={href} aria-label={title}>
-        <img className="mobile-wide-card__image" src={coverUrl(item.image, 240)} alt={title} loading="lazy" decoding="async" width="130" height="195" />
+        <img className="mobile-wide-card__image" src={coverUrl(item.image, 240)} alt={title} loading="lazy" decoding="async" width="130" height="195" onError={hideBrokenCover} />
       </Link>
       <div className="mobile-wide-card__body">
         <Link className="mobile-wide-card__title" to={href}>{title}</Link>

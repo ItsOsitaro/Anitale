@@ -49,7 +49,6 @@ export default function BottomTabBar({ onMore }) {
           className={({ isActive }) =>
             cn('bottom-tabbar__link', isActive && 'is-active-tab')
           }
-          aria-current={({ isActive }) => (isActive ? 'page' : undefined)}
         >
           <tab.Icon
             width={22}

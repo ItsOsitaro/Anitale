@@ -5,7 +5,7 @@ import { mediaHref } from '@/catalog';
 import { displayTitle, synopsisText } from '@/home-data';
 import { useSiteLang } from '@/i18n';
 import { cn } from 'cn';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { formatNumber, formatScore } from '@/lib/digits.js';
 
 export default function HeroCarousel({ items }) {
@@ -62,6 +62,7 @@ export default function HeroCarousel({ items }) {
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : undefined}
                   decoding="async"
+                  onError={hideBrokenCover}
                 />
               </div>
               <div className="mobile-hero-card__content">

@@ -75,7 +75,7 @@ export default function MobileCatalogPage({
           enterKeyHint="search"
         />
         {query && (
-          <button type="button" className="mobile-catalog__search-clear" onClick={() => onQueryChange('')} aria-label={t('mcClose')}>
+          <button type="button" className="mobile-catalog__search-clear" onClick={() => onQueryChange('')} aria-label={t('mcClear')}>
             <X width={16} height={16} aria-hidden="true" />
           </button>
         )}

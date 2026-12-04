@@ -202,7 +202,7 @@ export function UserProvider({ children }) {
         ...current,
         [mediaType]: next.map((entry) => current[mediaType].find((e) => e.slug === entry.slug) || entry),
       }));
-      return { saved: !existing };
+      return { saved: !existing, ok: true };
     }
     const has = entries[mediaType].some((entry) => entry.slug === slug);
     setEntries((current) => ({
@@ -238,16 +238,16 @@ export function UserProvider({ children }) {
     }));
     if (!me) {
       writeGuestEntries(mediaType, readGuestEntries(mediaType).map((entry) => (entry.slug === slug ? { ...entry, status } : entry)));
-      return { saved: true };
+      return { saved: true, ok: true };
     }
     try {
       const updated = await userApi.addEntry(mediaType, slug, status);
       const normalized = normalize(updated);
       setEntries(normalized);
-      return { saved: true };
+      return { saved: true, ok: true };
     } catch {
       await refresh(); // resync on failure
-      return { saved: false };
+      return { saved: false, ok: false };
     }
   }, [me, refresh]);
 

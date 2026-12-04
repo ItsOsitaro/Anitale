@@ -15,7 +15,7 @@ import PosterCard from './PosterCard';
 import SectionHeader from './SectionHeader';
 import Rail from './Rail';
 import { cn } from 'cn';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { formatNumber, formatScore } from '@/lib/digits.js';
 import { infoLabel, infoValue } from '@/lib/info-labels.js';
 import CommunitySection from '../CommunitySection';
@@ -122,7 +122,16 @@ export default function MobileDetailPage({
   const [tab, setTab] = useState('summary');
   const [expanded, setExpanded] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [listFeedback, setListFeedback] = useState('');
   const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const handleToggleSaved = async () => {
+    const result = await onToggleSaved();
+    setListFeedback(result?.ok === false ? t('listSaveFailed') : (result?.saved ? t('listAddedFeedback') : t('listRemovedFeedback')));
+  };
+  const handleSetStatus = async (statusId) => {
+    const result = await onSetStatus(statusId);
+    setListFeedback(result?.ok === false ? t('listSaveFailed') : t('listStatusFeedback'));
+  };
   const tabRefs = useRef({});
 
   const onTabKey = (e) => {
@@ -180,7 +189,7 @@ export default function MobileDetailPage({
     <div className="mobile-detail">
       <header className="mobile-detail__hero">
         <div className="mobile-detail__backdrop" aria-hidden="true">
-          <img src={coverUrl(item.image, 480)} alt="" fetchPriority="high" decoding="async" />
+          <img src={coverUrl(item.image, 480)} alt="" fetchPriority="high" decoding="async" onError={hideBrokenCover} />
         </div>
         <div className="mobile-detail__actions">
           <button type="button" className="mobile-detail__glass" onClick={() => navigate(-1)} aria-label={t('mdBack')}>
@@ -196,7 +205,7 @@ export default function MobileDetailPage({
           />
         </div>
         <div className="mobile-detail__head">
-          <img className="mobile-detail__cover" src={coverUrl(item.image, 480)} alt={item.title} fetchPriority="high" decoding="async" />
+          <img className="mobile-detail__cover" src={coverUrl(item.image, 480)} alt={item.title} fetchPriority="high" decoding="async" onError={hideBrokenCover} />
           <div className="mobile-detail__titles">
             <h1 dir="auto">{item.title}</h1>
             {romajiTitle && romajiTitle !== item.title && (
@@ -413,7 +422,7 @@ export default function MobileDetailPage({
           type="button"
           className={cn('mobile-actionbar__main', isSaved && 'is-saved')}
           aria-pressed={isSaved}
-          onClick={onToggleSaved}
+          onClick={handleToggleSaved}
         >
           {isSaved ? <Check width={20} height={20} aria-hidden="true" /> : <Plus width={20} height={20} aria-hidden="true" />}
           <span className="mobile-actionbar__label">
@@ -436,13 +445,15 @@ export default function MobileDetailPage({
         )}
       </div>
 
+      {listFeedback && <p className="mobile-actionbar__feedback" role="status">{listFeedback}</p>}
+
       <StatusSheet
         open={sheetOpen}
         onClose={closeSheet}
         statuses={listStatuses}
         current={currentStatus}
-        onPick={onSetStatus}
-        onRemove={onToggleSaved}
+        onPick={handleSetStatus}
+        onRemove={handleToggleSaved}
       />
     </div>
   );

@@ -108,6 +108,7 @@ export const messages = {
     // Detail page
     seriesProfile: 'پروفایل سریال', mangaProfile: 'پروفایل مانگا',
     addToList: 'افزودن به فهرست', inList: 'در فهرست شماست', listAria: 'افزودن یا حذف از فهرست شخصی',
+    listAddedFeedback: 'به فهرست اضافه شد.', listRemovedFeedback: 'از فهرست حذف شد.', listStatusFeedback: 'وضعیت فهرست به‌روز شد.', listSaveFailed: 'ذخیره انجام نشد. اتصال را بررسی و دوباره تلاش کن.',
     alternativeTitles: 'عناوین جایگزین', information: 'اطلاعات', statistics: 'آمار', availableAt: 'در دسترس از',
     resources: 'منابع', streaming: 'پلتفرم‌های پخش', moreLinks: 'لینک‌های بیشتر',
     synonyms: 'هم‌معنی‌ها', japaneseTitle: 'عنوان ژاپنی', englishTitle: 'عنوان انگلیسی', persianTitle: 'عنوان فارسی', franchisePrev: 'قبل:', franchiseNext: 'بعد:', progressOf: 'از', detailSectionsNav: 'بخش‌های صفحه', episodesUnit: 'قسمت', chaptersUnit: 'فصل', votesUnit: 'رأی', mediaShowAllEpisodes: 'نمایش همه‌ی قسمت‌ها',
@@ -366,6 +367,7 @@ export const messages = {
     backHome: 'Back to home', exploreSections: 'Explore sections',
     seriesProfile: 'Series profile', mangaProfile: 'Manga profile',
     addToList: 'Add to list', inList: 'In your list', listAria: 'Add or remove from your personal list',
+    listAddedFeedback: 'Added to your list.', listRemovedFeedback: 'Removed from your list.', listStatusFeedback: 'List status updated.', listSaveFailed: 'Could not save. Check your connection and try again.',
     alternativeTitles: 'Alternative Titles', information: 'Information', statistics: 'Statistics', availableAt: 'Available At',
     resources: 'Resources', streaming: 'Streaming Platforms', moreLinks: 'More links',
     synonyms: 'Synonyms', japaneseTitle: 'Japanese', englishTitle: 'English', persianTitle: 'Persian', franchisePrev: 'Previous:', franchiseNext: 'Next:', progressOf: 'of', detailSectionsNav: 'Page sections', episodesUnit: 'eps', chaptersUnit: 'ch.', votesUnit: 'votes', mediaShowAllEpisodes: 'Show all episodes',

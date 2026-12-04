@@ -5,3 +5,8 @@ export const coverUrl = (url, width) => {
   if (typeof url !== 'string' || !url.startsWith('/covers/') || url.includes('?')) return url;
   return `${url}?w=${width}`;
 };
+
+// Hide a broken cover while keeping its sized parent as the visual fallback.
+export const hideBrokenCover = (event) => {
+  event.currentTarget.style.visibility = 'hidden';
+};

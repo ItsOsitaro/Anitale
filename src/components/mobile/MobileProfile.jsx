@@ -14,7 +14,8 @@ import { initialOf } from './entry-utils';
 import { cn } from 'cn';
 import { profileInsights } from '@/lib/profile-insights';
 import { FavoriteGenres, ProfileReviews, RecentActivity, StatusBreakdown, TopRated } from '../ProfileInsights';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
+import { formatNumber } from '@/lib/digits.js';
 import FollowListSheet from '../FollowListSheet';
 
 const TABS = ['list', 'activity', 'about'];
@@ -58,15 +59,15 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
       <FollowListSheet username={profile.username} kind={followSheet} onClose={() => onOpenFollows(null)} />
       <header className="mprofile__hero">
         <div className="mprofile__backdrop" aria-hidden="true">
-          {collage.map((src) => <img key={src} src={coverUrl(src, 240)} alt="" />)}
+          {collage.map((src) => <img key={src} src={coverUrl(src, 240)} alt="" onError={hideBrokenCover} />)}
         </div>
         <div className="mprofile__idrow">
           <span className="mprofile__avatar" aria-hidden="true">{initialOf(profile.username)}</span>
         </div>
         <h1 className="mprofile__name">{profile.username}</h1>
         <p className="mprofile__follow-counts">
-          <button type="button" onClick={() => onOpenFollows('followers')}><strong>{followCounts.followers}</strong> {t('followersLabel')}</button>
-          <button type="button" onClick={() => onOpenFollows('following')}><strong>{followCounts.following}</strong> {t('followingLabel')}</button>
+          <button type="button" onClick={() => onOpenFollows('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
+          <button type="button" onClick={() => onOpenFollows('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
         </p>
         <TasteMatch similarity={similarity} />
         {!isOwner && <Together username={profile.username} />}
@@ -80,8 +81,8 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
       </header>
 
       <div className="mdash__stats" role="list">
-        <div role="listitem"><strong>{entries.anime.length}</strong><span>{t('dashAnimeTab')}</span></div>
-        <div role="listitem"><strong>{entries.manga.length}</strong><span>{t('dashMangaTab')}</span></div>
+        <div role="listitem"><strong>{formatNumber(entries.anime.length, lang)}</strong><span>{t('dashAnimeTab')}</span></div>
+        <div role="listitem"><strong>{formatNumber(entries.manga.length, lang)}</strong><span>{t('dashMangaTab')}</span></div>
         <div role="listitem"><strong dir="ltr">{avg}</strong><span>{t('dashAvgRating')}</span></div>
       </div>
 
@@ -106,7 +107,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
             {['anime', 'manga'].map((m) => (
               <button key={m} type="button" aria-pressed={media === m} className={cn('mobile-chip', media === m && 'is-active')} onClick={() => setMedia(m)}>
                 {t(m === 'anime' ? 'dashAnimeTab' : 'dashMangaTab')}
-                <span className="mdash__chipcount" dir="ltr">{entries[m].length}</span>
+                <span className="mdash__chipcount">{formatNumber(entries[m].length, lang)}</span>
               </button>
             ))}
           </div>
@@ -121,9 +122,9 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
                 return (
                   <li key={entry.slug}>
                     <Link className="wall__tile" to={item ? mediaHref(item, media) : '#'} aria-label={item ? displayTitle(item, lang) : entry.slug}>
-                      {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" /> : <span>{entry.slug.slice(0, 2)}</span>}
+                      {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" onError={hideBrokenCover} /> : <span>{entry.slug.slice(0, 2)}</span>}
                       <span className={`wall__status status-${entry.status || 'watching'}`} aria-hidden="true" />
-                      {entry.rating != null && <span className="wall__rating" dir="ltr">{entry.rating}</span>}
+                      {entry.rating != null && <span className="wall__rating" dir="ltr">{formatNumber(entry.rating, lang)}</span>}
                     </Link>
                     <span className="wall__title" dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span>
                   </li>
@@ -146,7 +147,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
                   <li key={`${mediaType}-${entry.slug}`}>
                     <Link className="lib-row" to={item ? mediaHref(item, mediaType) : '#'}>
                       <span className="lib-row__cover">
-                        {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" /> : <span>{entry.slug.slice(0, 2)}</span>}
+                        {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" onError={hideBrokenCover} /> : <span>{entry.slug.slice(0, 2)}</span>}
                       </span>
                       <span className="lib-row__copy">
                         <span className="lib-row__title" dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span>
@@ -155,7 +156,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
                         </span>
                       </span>
                       {entry.rating != null && (
-                        <span className="lib-row__score"><strong dir="ltr">{entry.rating}</strong><small dir="ltr">/10</small></span>
+                        <span className="lib-row__score"><strong dir="ltr">{formatNumber(entry.rating, lang)}</strong><small dir="ltr">/10</small></span>
                       )}
                     </Link>
                   </li>

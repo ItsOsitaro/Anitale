@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { mediaHref } from '@/catalog';
 import { displayTitle } from '@/home-data';
 import { useSiteLang } from '@/i18n';
-import { coverUrl } from '@/lib/cover';
+import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { formatNumber, formatScore } from '@/lib/digits.js';
 
 export default function RankRow({ item, rank, mediaType = 'anime' }) {
@@ -20,7 +20,7 @@ export default function RankRow({ item, rank, mediaType = 'anime' }) {
     >
       <span className={cn('mobile-rank-row__num', isTop && 'is-top')}>{formatNumber(rank, lang)}</span>
       <span className="mobile-rank-row__cover">
-        <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" width="48" height="66" />
+        <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" width="48" height="66" onError={hideBrokenCover} />
       </span>
       <div className="mobile-rank-row__copy">
         <span className="mobile-rank-row__title" dir="auto">{title}</span>
