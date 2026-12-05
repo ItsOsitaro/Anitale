@@ -8,7 +8,7 @@ const TABS = [
   { to: '/', key: 'breadcrumbHome', Icon: Home },
   { to: '/anime', key: 'breadcrumbAnime', Icon: Tv },
   { to: '/manga', key: 'breadcrumbManga', Icon: BookOpen },
-  { to: '/dashboard', key: 'tabMyList', Icon: ListChecks },
+  { to: '/dashboard/list', key: 'tabMyList', Icon: ListChecks },
 ];
 
 export default function BottomTabBar({ onMore }) {

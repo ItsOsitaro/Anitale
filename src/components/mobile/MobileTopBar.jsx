@@ -127,7 +127,8 @@ export default function MobileTopBar({
           {accountOpen && (
             <div id="mobile-account-menu" className="mobile-account__menu" aria-label={t('accountMenu')}>
               <div className="mobile-account__name">{user.name}</div>
-              <Link className="mobile-account__item" to="/dashboard" onClick={() => setAccountOpen(false)}>{t('tabMyList')}</Link>
+              <Link className="mobile-account__item" to="/dashboard/list" onClick={() => setAccountOpen(false)}>{t('tabMyList')}</Link>
+              <Link className="mobile-account__item" to="/dashboard" onClick={() => setAccountOpen(false)}>{t('dashTitle')}</Link>
               <Link className="mobile-account__item" to="/account" onClick={() => setAccountOpen(false)}>{t('accountTitle')}</Link>
               <button
                 type="button"

@@ -2145,6 +2145,44 @@
   font-weight: 800;
   margin-bottom: 10px;
 }
+.mdash__list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-block-end: 14px;
+}
+.mdash__list-head h1,
+.mdash__list-head p { margin: 0; }
+.mdash__list-head h1 { font-size: 20px; font-weight: 850; }
+.mdash__list-head p { margin-block-start: 3px; color: var(--muted-foreground); font-size: 12px; }
+.mdash__list-head > a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mdash__list-shortcut {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+  font-weight: 800;
+  text-decoration: none;
+}
+.mdash__list-shortcut::after { content: '›'; color: var(--primary); font-size: 24px; }
 .mdash__rail {
   display: flex;
   gap: 10px;

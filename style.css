@@ -3077,6 +3077,12 @@ body[data-theme='dark'] .stamp strong { color: oklch(0.78 0.14 var(--bloom-h)); 
 /* ---------- List tabs (segmented control) ---------- */
 
 .dash-lists { padding: 20px 22px; }
+.dash-list-page__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-block-end: 18px; }
+.dash-list-page__head h1 { margin: 0; font-size: 1.55rem; font-weight: 850; }
+.dash-list-page__head p { margin: 4px 0 0; color: var(--muted-foreground); }
+.dash-list-page__head > a { display: inline-flex; align-items: center; min-height: 42px; padding-inline: 14px; border: 1px solid var(--border); border-radius: 12px; color: var(--foreground); font-weight: 700; text-decoration: none; }
+.dash-list-shortcut { min-height: 52px; display: flex; align-items: center; justify-content: space-between; margin-block: 16px; padding-inline: 16px; border: 1px solid var(--border); border-radius: 14px; color: var(--foreground); font-weight: 800; text-decoration: none; }
+.dash-list-shortcut::after { content: '›'; color: var(--primary); font-size: 24px; }
 
 .list-tabs {
   display: flex;

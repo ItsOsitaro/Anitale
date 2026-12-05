@@ -65,6 +65,7 @@ import FillerGuideLink from '@/components/FillerGuideLink';
 const SearchPage = lazy(() => import('./searchPage.jsx'));
 const AuthPage = lazy(() => import('./userPages.jsx').then((m) => ({ default: m.AuthPage })));
 const UserDashboard = lazy(() => import('./userPages.jsx').then((m) => ({ default: m.UserDashboard })));
+const UserListPage = lazy(() => import('./userPages.jsx').then((m) => ({ default: m.UserListPage })));
 const UserPublicProfile = lazy(() => import('./userPages.jsx').then((m) => ({ default: m.UserPublicProfile })));
 const ForgotPasswordPage = lazy(() => import('./accountPages.jsx').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('./accountPages.jsx').then((m) => ({ default: m.ResetPasswordPage })));
@@ -1628,6 +1629,7 @@ function AppRoutes({ theme, onThemeChange, catalogStatus, onRetryCatalog }) {
         <Route path="/character/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="character" /></WithHeader>} />
         <Route path="/person/:id" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><PeoplePage kind="person" /></WithHeader>} />
         <Route path="/import-list" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><ImportListPage /></WithHeader>} />
+        <Route path="/dashboard/list" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><UserListPage /></WithHeader>} />
         <Route path="/dashboard" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><UserDashboard /></WithHeader>} />
         <Route path="/user/:username" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><UserPublicProfile /></WithHeader>} />
         <Route path="*" element={<SectionPage theme={theme} onThemeChange={onThemeChange} />} />

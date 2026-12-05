@@ -11,6 +11,7 @@ import FollowListSheet from '@/components/FollowListSheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import MobileDashboard from '@/components/mobile/MobileDashboard';
+import MobileListPage from '@/components/mobile/MobileListPage';
 import MobileProfile from '@/components/mobile/MobileProfile';
 import { coverUrl } from '@/lib/cover';
 import { isEmail } from './accountPages.jsx';
@@ -307,13 +308,6 @@ export function UserDashboard() {
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
   useEnsureTitles('anime', user.entries.anime.map((entry) => entry.slug));
   useEnsureTitles('manga', user.entries.manga.map((entry) => entry.slug));
-  const [tab, setTab] = useState('anime');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [tagFilter, setTagFilter] = useState('');
-  const [planSort, setPlanSort] = useState('recent');
-  // The compact table suits long lists; the choice is remembered on this device.
-  const [view, setViewState] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('anitale.listView') === 'cards' ? 'cards' : 'table'));
-  const setView = (next) => { setViewState(next); try { localStorage.setItem('anitale.listView', next); } catch { /* private mode */ } };
   const [bio, setBio] = useState('');
   const [bioState, setBioState] = useState('idle'); // idle | saving | saved
   const [avatarSaving, setAvatarSaving] = useState(false);
@@ -343,6 +337,10 @@ export function UserDashboard() {
   if (!user.me) return <Navigate to="/login" replace />;
 
   const { me, entries } = user;
+  const ratedEntries = [...entries.anime, ...entries.manga].filter((entry) => entry.rating != null);
+  const averageRating = ratedEntries.length
+    ? (ratedEntries.reduce((sum, entry) => sum + entry.rating, 0) / ratedEntries.length).toFixed(1)
+    : null;
 
   if (isMobile) {
     return (
@@ -352,33 +350,6 @@ export function UserDashboard() {
       </MobileDashboard>
     );
   }
-
-  const tabEntries = entries[tab];
-  const ratedTabEntries = tabEntries.filter((entry) => entry.rating != null);
-  const tabAvgRating = ratedTabEntries.length
-    ? (ratedTabEntries.reduce((sum, entry) => sum + entry.rating, 0) / ratedTabEntries.length).toFixed(1)
-    : null;
-
-  // Status filter chips (همه + the five list statuses, each with a count).
-  const statusCounts = tabEntries.reduce((acc, entry) => {
-    const status = entry.status || 'watching';
-    acc[status] = (acc[status] || 0) + 1;
-    return acc;
-  }, { all: tabEntries.length });
-  const byStatus = statusFilter === 'all' ? tabEntries : tabEntries.filter((entry) => (entry.status || 'watching') === statusFilter);
-  // A3: tag filter (tags of the current tab, with counts) + priority order for the planned list.
-  const tagCounts = tabEntries.reduce((acc, entry) => { for (const tag of entry.tags || []) acc[tag] = (acc[tag] || 0) + 1; return acc; }, {});
-  const tagList = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a] || a.localeCompare(b));
-  const activeTag = tagFilter && tagCounts[tagFilter] ? tagFilter : '';
-  const byTag = activeTag ? byStatus.filter((entry) => (entry.tags || []).includes(activeTag)) : byStatus;
-  const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
-  const listEntries = statusFilter === 'planned' && planSort === 'priority'
-    ? [...byTag].sort((a, b) => (PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3))
-    : byTag;
-  const statusFilters = ['all', 'watching', 'completed', 'on_hold', 'dropped', 'planned'].filter((key) => key === 'all' || statusCounts[key]);
-
-  // Switching tabs resets the filter (the other tab may not have that status).
-  const pickTab = (next) => { setTab(next); setStatusFilter('all'); setTagFilter(''); setPlanSort('recent'); };
 
   const saveBio = async () => {
     setBioState('saving');
@@ -446,78 +417,14 @@ export function UserDashboard() {
         <div className="stamp" role="listitem" style={{ '--bloom': me.bloom ?? 12 }}>
           <strong>{entries.manga.length}</strong><span>{t('dashMangaTab')}</span>
         </div>
-        {tabAvgRating && (
+        {averageRating && (
           <div className="stamp" role="listitem" style={{ '--bloom': me.bloom ?? 12 }}>
-            <strong>{tabAvgRating}</strong><span>{t('dashAvgRating')}</span>
+            <strong>{averageRating}</strong><span>{t('dashAvgRating')}</span>
           </div>
         )}
       </div>
 
-      <section className="dash-lists panel" aria-labelledby="dashListsHeading">
-        <div className="list-tabs" role="tablist" aria-label={t('dashUserLists')}>
-          <button role="tab" aria-selected={tab === 'anime'} className={tab === 'anime' ? 'is-active' : ''} onClick={() => pickTab('anime')}>{t('dashAnimeTab')}</button>
-          <button role="tab" aria-selected={tab === 'manga'} className={tab === 'manga' ? 'is-active' : ''} onClick={() => pickTab('manga')}>{t('dashMangaTab')}</button>
-          <span className="list-count">{t('total', { n: listEntries.length })}</span>
-          <span className="view-toggle" role="group" aria-label={t('viewLabel')}>
-            <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>{t('viewTable')}</button>
-            <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>{t('viewCards')}</button>
-          </span>
-        </div>
-        {tabEntries.length > 0 && (
-          <div className="status-filter" role="group" aria-label={t('dashFilterLabel')}>
-            {statusFilters.map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={statusFilter === key}
-                className={`status-filter-chip${statusFilter === key ? ' is-active' : ''}`}
-                onClick={() => setStatusFilter(key)}
-              >
-                {key === 'all' ? t('dashFilterAll') : t(`status_${key}`)}
-                <span className="filter-count">{statusCounts[key]}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {(tagList.length > 0 || statusFilter === 'planned') && (
-          <div className="tag-filter" role="group" aria-label={t('dashFilterTags')}>
-            {tagList.length > 0 && (
-              <>
-                <button type="button" aria-pressed={!activeTag} className={`status-filter-chip${!activeTag ? ' is-active' : ''}`} onClick={() => setTagFilter('')}>{t('dashFilterAll')}</button>
-                {tagList.map((tag) => (
-                  <button key={tag} type="button" aria-pressed={activeTag === tag} className={`status-filter-chip${activeTag === tag ? ' is-active' : ''}`} onClick={() => setTagFilter(activeTag === tag ? '' : tag)}>
-                    <span dir="auto">{tag}</span><span className="filter-count">{tagCounts[tag]}</span>
-                  </button>
-                ))}
-              </>
-            )}
-            {statusFilter === 'planned' && (
-              <label className="tag-filter__sort">
-                <span>{t('dashSortLabel')}</span>
-                <select value={planSort} onChange={(event) => setPlanSort(event.target.value)}>
-                  <option value="recent">{t('dashSortRecent')}</option>
-                  <option value="priority">{t('dashSortPriority')}</option>
-                </select>
-              </label>
-            )}
-          </div>
-        )}
-        {listEntries.length === 0 ? (
-          <div className="empty-list">
-            <p>{t('dashEmpty')}</p>
-            <p className="media-note">{t('dashEmptyHint')}</p>
-          </div>
-        ) : view === 'table' ? (
-          <EntryTable entries={listEntries} resolve={(entry) => (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug)} mediaType={tab} />
-        ) : (
-          <div className="entry-grid">
-            {listEntries.map((entry) => {
-              const item = (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
-              return <EntryCard key={entry.slug} entry={entry} item={item} mediaType={tab} onRemove={(slug) => user.toggle(tab, slug)} onNoteChange={(mt, slug, note) => user.setNote(mt, slug, note)} onRatingChange={(mt, slug, rating) => user.setRating(mt, slug, rating)} onProgressChange={(mt, slug, progress) => user.setProgress(mt, slug, progress)} onDetailsChange={(mt, slug, patch) => user.setDetails(mt, slug, patch)} t={t} ariaLabel={item?.title} />;
-            })}
-          </div>
-        )}
-      </section>
+      <Link className="dash-list-shortcut" to="/dashboard/list">{t('tabMyList')}</Link>
 
       <FriendsFeed items={feedItems} />
 
@@ -535,6 +442,83 @@ export function UserDashboard() {
           {bioState === 'saved' && <span className="saved-note" role="status">{t('dashSaved')}</span>}
         </div>
         <AboutEditor />
+      </section>
+    </main>
+  );
+}
+
+export function UserListPage() {
+  const { t } = useSiteLang();
+  const isMobile = useIsMobile();
+  const user = useUser();
+  const { animeBySlug, mangaBySlug } = useEntryCatalogs();
+  useEnsureTitles('anime', user.entries.anime.map((entry) => entry.slug));
+  useEnsureTitles('manga', user.entries.manga.map((entry) => entry.slug));
+  const [tab, setTab] = useState('anime');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [tagFilter, setTagFilter] = useState('');
+  const [planSort, setPlanSort] = useState('recent');
+  const [view, setViewState] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('anitale.listView') === 'cards' ? 'cards' : 'table'));
+  const setView = (next) => { setViewState(next); try { localStorage.setItem('anitale.listView', next); } catch { /* private mode */ } };
+
+  useEffect(() => { document.title = `${t('dashUserLists')} · ${t('siteName')}`; }, [t]);
+
+  if (!user.meLoaded) return <main className="dash-shell" aria-busy="true"><Skeleton className="dash-skeleton" /></main>;
+  if (!user.me) return <Navigate to="/login" replace />;
+
+  const { entries } = user;
+  if (isMobile) return <MobileListPage me={user.me} entries={entries} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} user={user} />;
+
+  const tabEntries = entries[tab];
+  const statusCounts = tabEntries.reduce((acc, entry) => {
+    const status = entry.status || 'watching';
+    acc[status] = (acc[status] || 0) + 1;
+    return acc;
+  }, { all: tabEntries.length });
+  const byStatus = statusFilter === 'all' ? tabEntries : tabEntries.filter((entry) => (entry.status || 'watching') === statusFilter);
+  const tagCounts = tabEntries.reduce((acc, entry) => { for (const tag of entry.tags || []) acc[tag] = (acc[tag] || 0) + 1; return acc; }, {});
+  const tagList = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a] || a.localeCompare(b));
+  const activeTag = tagFilter && tagCounts[tagFilter] ? tagFilter : '';
+  const byTag = activeTag ? byStatus.filter((entry) => (entry.tags || []).includes(activeTag)) : byStatus;
+  const priorityRank = { high: 0, medium: 1, low: 2 };
+  const listEntries = statusFilter === 'planned' && planSort === 'priority'
+    ? [...byTag].sort((a, b) => (priorityRank[a.priority] ?? 3) - (priorityRank[b.priority] ?? 3))
+    : byTag;
+  const statusFilters = ['all', 'watching', 'completed', 'on_hold', 'dropped', 'planned'].filter((key) => key === 'all' || statusCounts[key]);
+  const pickTab = (next) => { setTab(next); setStatusFilter('all'); setTagFilter(''); setPlanSort('recent'); };
+
+  return (
+    <main className="dash-shell dash-list-page">
+      <header className="dash-list-page__head">
+        <div><h1>{t('dashUserLists')}</h1><p>{t('dashGreeting', { name: user.me.username })}</p></div>
+        <Link to="/dashboard">{t('dashTitle')}</Link>
+      </header>
+      <section className="dash-lists panel" aria-label={t('dashUserLists')}>
+        <div className="list-tabs" role="tablist" aria-label={t('dashUserLists')}>
+          <button role="tab" aria-selected={tab === 'anime'} className={tab === 'anime' ? 'is-active' : ''} onClick={() => pickTab('anime')}>{t('dashAnimeTab')}</button>
+          <button role="tab" aria-selected={tab === 'manga'} className={tab === 'manga' ? 'is-active' : ''} onClick={() => pickTab('manga')}>{t('dashMangaTab')}</button>
+          <span className="list-count">{t('total', { n: listEntries.length })}</span>
+          <span className="view-toggle" role="group" aria-label={t('viewLabel')}>
+            <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>{t('viewTable')}</button>
+            <button type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>{t('viewCards')}</button>
+          </span>
+        </div>
+        {tabEntries.length > 0 && <div className="status-filter" role="group" aria-label={t('dashFilterLabel')}>
+          {statusFilters.map((key) => <button key={key} type="button" aria-pressed={statusFilter === key} className={`status-filter-chip${statusFilter === key ? ' is-active' : ''}`} onClick={() => setStatusFilter(key)}>{key === 'all' ? t('dashFilterAll') : t(`status_${key}`)}<span className="filter-count">{statusCounts[key]}</span></button>)}
+        </div>}
+        {(tagList.length > 0 || statusFilter === 'planned') && <div className="tag-filter" role="group" aria-label={t('dashFilterTags')}>
+          {tagList.length > 0 && <>
+            <button type="button" aria-pressed={!activeTag} className={`status-filter-chip${!activeTag ? ' is-active' : ''}`} onClick={() => setTagFilter('')}>{t('dashFilterAll')}</button>
+            {tagList.map((tag) => <button key={tag} type="button" aria-pressed={activeTag === tag} className={`status-filter-chip${activeTag === tag ? ' is-active' : ''}`} onClick={() => setTagFilter(activeTag === tag ? '' : tag)}><span dir="auto">{tag}</span><span className="filter-count">{tagCounts[tag]}</span></button>)}
+          </>}
+          {statusFilter === 'planned' && <label className="tag-filter__sort"><span>{t('dashSortLabel')}</span><select value={planSort} onChange={(event) => setPlanSort(event.target.value)}><option value="recent">{t('dashSortRecent')}</option><option value="priority">{t('dashSortPriority')}</option></select></label>}
+        </div>}
+        {listEntries.length === 0 ? <div className="empty-list"><p>{t('dashEmpty')}</p><p className="media-note">{t('dashEmptyHint')}</p></div> : view === 'table' ? (
+          <EntryTable entries={listEntries} resolve={(entry) => (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug)} mediaType={tab} />
+        ) : <div className="entry-grid">{listEntries.map((entry) => {
+          const item = (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
+          return <EntryCard key={entry.slug} entry={entry} item={item} mediaType={tab} onRemove={(slug) => user.toggle(tab, slug)} onNoteChange={(mt, slug, note) => user.setNote(mt, slug, note)} onRatingChange={(mt, slug, rating) => user.setRating(mt, slug, rating)} onProgressChange={(mt, slug, progress) => user.setProgress(mt, slug, progress)} onDetailsChange={(mt, slug, patch) => user.setDetails(mt, slug, patch)} t={t} ariaLabel={item?.title} />;
+        })}</div>}
       </section>
     </main>
   );
