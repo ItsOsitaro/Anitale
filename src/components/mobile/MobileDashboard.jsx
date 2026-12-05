@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, PencilLine, Plus, Star } from 'lucide-react';
 import { mediaHref } from '@/catalog';
 import { displayTitle } from '@/home-data';
 import { useSiteLang } from '@/i18n';
@@ -15,16 +15,21 @@ const STATUS_ORDER = ['watching', 'completed', 'on_hold', 'dropped', 'planned'];
 
 function ProgressBar({ entry, total }) {
   const { t } = useSiteLang();
-  const text = entry.progress != null ? (total ? `${entry.progress}/${total}` : entry.progress) : '—';
+  const { lang } = useSiteLang();
+  const current = formatNumber(entry.progress ?? 0, lang, { useGrouping: false });
+  const text = total
+    ? `${current} / ${formatNumber(total, lang, { useGrouping: false })}`
+    : current;
   // Without a known episode/chapter total there is nothing to fill a bar against.
   if (!total) {
-    return <span className="dash-progress__plain">{t('progressLabel')}: <span dir="ltr">{text}</span></span>;
+    return <span className="dash-progress__plain"><span>{t('progressLabel')}</span><span dir="ltr">{text}</span></span>;
   }
   return (
     <div className="dash-progress" dir="ltr">
       <div
         className="dash-progress__bar"
         role="progressbar"
+        aria-label={t('progressLabel')}
         aria-valuemin="0"
         aria-valuemax={total}
         aria-valuenow={entry.progress ?? 0}
@@ -78,7 +83,7 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
     acc[s] = (acc[s] || 0) + 1;
     return acc;
   }, { all: tabEntries.length });
-  const filters = ['all', ...STATUS_ORDER.filter((s) => counts[s])];
+  const filters = ['all', ...STATUS_ORDER];
   const byStatus = filter === 'all' ? tabEntries : tabEntries.filter((e) => (e.status || 'watching') === filter);
   // Tag chips for the current tab (most used first) and the priority order of the planned list.
   const tagCounts = tabEntries.reduce((acc, e) => { for (const tag of e.tags || []) acc[tag] = (acc[tag] || 0) + 1; return acc; }, {});
@@ -209,17 +214,17 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
             </div>
 
             {tabEntries.length > 0 && (
-              <div className="mdash__filters" role="group" aria-label={t('dashFilterLabel')}>
+              <div className="mdash__status-tabs" role="group" aria-label={t('dashFilterLabel')}>
                 {filters.map((key) => (
                   <button
                     key={key}
                     type="button"
                     aria-pressed={filter === key}
-                    className={cn('mobile-chip', filter === key && 'is-active')}
+                    className={cn('mdash__status-tab', filter === key && 'is-active')}
                     onClick={() => setFilter(key)}
                   >
-                    {key === 'all' ? t('dashFilterAll') : statusLabel(key, tab)}
-                    <span className="mdash__chipcount">{formatNumber(counts[key], lang)}</span>
+                    <span>{key === 'all' ? t('dashFilterAll') : statusLabel(key, tab)}</span>
+                    <span className="mdash__status-count">{formatNumber(counts[key] || 0, lang)}</span>
                   </button>
                 ))}
               </div>
@@ -273,21 +278,41 @@ export default function MobileDashboard({ me, entries, animeBySlug, mangaBySlug,
                   const total = entryTotal(item, tab);
                   return (
                     <li key={entry.slug}>
-                      <button type="button" className="lib-row" onClick={() => setSelected({ mediaType: tab, slug: entry.slug })}>
-                        <span className="lib-row__cover">
-                          {item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" onError={hideBrokenCover} /> : <span>{entry.slug.slice(0, 2)}</span>}
-                        </span>
+                      <article className="lib-row">
+                        {item ? (
+                          <Link to={mediaHref(item, tab)} className="lib-row__cover" aria-label={displayTitle(item, lang)}>
+                            {item.image ? <img src={coverUrl(item.image, 120)} alt={displayTitle(item, lang)} loading="lazy" decoding="async" onError={hideBrokenCover} /> : <span>{entry.slug.slice(0, 2)}</span>}
+                          </Link>
+                        ) : (
+                          <span className="lib-row__cover" aria-hidden="true">{entry.slug.slice(0, 2)}</span>
+                        )}
                         <span className="lib-row__copy">
-                          <span className="lib-row__title" dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span>
-                          <span className="lib-row__meta">
-                            <span className={`entry-status status-${entry.status || 'watching'}`}>{statusLabel(entry.status || 'watching', tab)}</span>
+                          {item ? (
+                            <Link to={mediaHref(item, tab)} className="lib-row__title" dir="auto">{displayTitle(item, lang)}</Link>
+                          ) : (
+                            <span className="lib-row__title" dir="auto">{entry.slug}</span>
+                          )}
+                          <span className="lib-row__meta" dir="auto">
+                            <span>{item?.format || statusLabel(entry.status || 'watching', tab)}</span>
+                            {item?.year && <><span aria-hidden="true">·</span><span dir="ltr">{formatNumber(item.year, lang, { useGrouping: false })}</span></>}
                           </span>
                           {entry.progress != null && <ProgressBar entry={entry} total={total} />}
+                          {entry.rating != null && (
+                            <span className="lib-row__score" aria-label={t('ratingAria')}>
+                              <Star width={14} height={14} fill="currentColor" aria-hidden="true" />
+                              <span dir="ltr">{formatNumber(entry.rating, lang)}</span>
+                            </span>
+                          )}
                         </span>
-                        <span className="lib-row__score" aria-label={t('ratingAria')}>
-                          {entry.rating != null ? <><strong dir="ltr">{formatNumber(entry.rating, lang)}</strong><small dir="ltr">/10</small></> : <span aria-hidden="true">—</span>}
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          className="lib-row__edit"
+                          onClick={() => setSelected({ mediaType: tab, slug: entry.slug })}
+                          aria-label={`${t('dbEditEntry')}: ${item ? displayTitle(item, lang) : entry.slug}`}
+                        >
+                          <PencilLine width={19} height={19} aria-hidden="true" />
+                        </button>
+                      </article>
                     </li>
                   );
                 })}
