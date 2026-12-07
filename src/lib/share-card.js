@@ -5,7 +5,7 @@ export const CARD_SIZES = { story: 1920, square: 1080 };
 
 const PAL = { rose: '#d1375c', deep: '#8c1d43', petal: '#fff6f9', blush: '#f9dbe6', ink: '#2b1320', mute: '#7a5a68', white: '#ffffff' };
 const FONT = '"Vazirmatn Variable", Vazirmatn, Tahoma, Arial, sans-serif';
-const SITE = 'anitale.itsositaro.ir';
+const SITE = 'anitale.ir';
 
 const loadImage = (src) => new Promise((resolve) => {
   if (!src) { resolve(null); return; }

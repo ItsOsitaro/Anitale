@@ -41,6 +41,9 @@ const catalog = await call('GET', '/api/anime?lite=1');
 const items = Array.isArray(catalog.json) ? catalog.json : [];
 check('lite catalog', items.length > 0, `${items.length} titles`);
 const sample = items.find((i) => i.malId) || items[0];
+const sampleTitlePath = sample.malId
+  ? `/anime/${sample.malId}/${String(sample.title || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'title'}`
+  : `/anime/${sample.slug}`;
 {
   const res = await call('GET', `/api/search?q=${encodeURIComponent(sample.title.slice(0, 5))}`);
   check('search by title', res.status === 200, `status ${res.status}`);
@@ -54,7 +57,7 @@ const sample = items.find((i) => i.malId) || items[0];
 
 // ---- SEO: title page meta, landing pages, sitemap
 {
-  const page = await call('GET', `/anime/${sample.slug}`);
+  const page = await call('GET', sampleTitlePath);
   check('title page has a title tag and JSON-LD graph', /<title>[^<]+<\/title>/.test(page.text) && page.text.includes('"@graph"'));
   const genre = await call('GET', '/genre/action');
   check('genre landing page', genre.status === 200 && genre.text.includes('ItemList'));

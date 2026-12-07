@@ -11,7 +11,7 @@ web
 - **Secondary: content admins** (the owner and any helpers) who import titles, translate synopses, approve user edit suggestions, and moderate reviews and recommendations through the admin panel (`/admin`). Their tool-like workflows matter as much as the public site.
 
 ## Product Purpose
-Anitale (انی‌تیل) is a MyAnimeList-style anime and manga catalog in Persian (RTL first, English secondary) at anitale.itsositaro.ir. It lets members keep personal lists with statuses, scores and progress, read community reviews and recommendations, follow other users, build title stacks, and browse by genre, season, studio, ranking and schedule. Success is people using it as their daily list and discovery tool instead of an English-only site.
+Anitale (انی‌تیل) is a MyAnimeList-style anime and manga catalog in Persian (RTL first, English secondary) at anitale.ir. It lets members keep personal lists with statuses, scores and progress, read community reviews and recommendations, follow other users, build title stacks, and browse by genre, season, studio, ranking and schedule. Success is people using it as their daily list and discovery tool instead of an English-only site.
 
 ## Positioning
 Persian and right-to-left from the foundation, with a Persian-speaking community (reviews, recommendations, stacks, edit suggestions) and a public read-only API. Its catalog comes from MyAnimeList data through the Tenrai API, but the language, community and privacy model are its own and cannot be copied by pointing at an English site.

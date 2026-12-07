@@ -16,6 +16,10 @@ import { translateSynopsis } from './translate.js';
 // (server/admin-accounts.js) applies: catalog = titles, users = members, system = growth / self-check / background jobs.
 const like = (q) => `%${String(q).trim().replace(/[%_\\]/g, '\\$&')}%`;
 const bad = (res, message, status = 400) => res.status(status).json({ error: message });
+const seoTitle = (title) => String(title || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'title';
+const animePagePath = (anime) => anime.mal_id
+  ? `/anime/${anime.mal_id}/${seoTitle(anime.title)}`
+  : `/anime/${anime.slug}`;
 
 // Counts per day for the last N days (missing days are zero), from a table's created_at.
 const perDay = (table, days) => {
@@ -32,13 +36,13 @@ const perDay = (table, days) => {
 // The checks a deploy must not break, run against this very server (what scripts/regression.mjs does from outside).
 const selfChecks = async (port) => {
   const base = `http://127.0.0.1:${port}`;
-  const anime = db.prepare('SELECT slug FROM anime ORDER BY members DESC LIMIT 1').get();
+  const anime = db.prepare('SELECT slug, mal_id, title FROM anime ORDER BY members DESC LIMIT 1').get();
   const farAnime = db.prepare('SELECT slug FROM anime ORDER BY members ASC LIMIT 1').get();
   const paths = [
     ['Home page', '/'], ['Schedule', '/schedule'], ['Seasonal', '/seasonal'], ['Genres', '/genres'], ['Catalog API', '/api/anime?lite=1'],
     ['Search', '/api/search?q=a'], ['Full search', '/api/search/full?type=anime&sort=score&sfw=1'], ['Landing seasons', '/api/landing'],
     ['Community highlights', '/api/home/community'], ['Sitemap', '/sitemap.xml'], ['Web manifest', '/manifest.webmanifest'],
-    ...(anime ? [['Title page', `/anime/${anime.slug}`], ['Title API', `/api/title/anime/${anime.slug}`], ['Community stats', `/api/community/anime/${anime.slug}`]] : []),
+    ...(anime ? [['Title page', animePagePath(anime)], ['Title API', `/api/title/anime/${anime.slug}`], ['Community stats', `/api/community/anime/${anime.slug}`]] : []),
     // A title outside the popular "core" must still open (the page fetches it from the server).
     ...(farAnime ? [['Non-core title API', `/api/title/anime/${farAnime.slug}`]] : []),
   ];

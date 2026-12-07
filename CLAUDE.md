@@ -3,7 +3,7 @@
 
 # CLAUDE.md — Anitale (انی‌تیل)
 
-سایت فارسی RTL انیمه/مانگا به سبک MyAnimeList — anitale.itsositaro.ir.
+سایت فارسی RTL انیمه/مانگا به سبک MyAnimeList — anitale.ir.
 مالک: مهرداد (ItsOsitaro، ایران)، توسعه‌دهنده مستقل، **مبتدی در مدیریت سرور**.
 این فایل قوانین کار است. تاریخچه، معماری و چک‌لیست کامل در `docs/HANDOFF.md` است (بالا import شده). قبل از هر کار بزرگ آن را بخوان.
 
