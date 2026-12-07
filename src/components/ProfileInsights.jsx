@@ -104,6 +104,7 @@ export function RecentActivity({ insights }) {
           return (
             <li key={`${mediaType}-${entry.slug}`}>
               <TitleLink item={item} mediaType={mediaType} slug={entry.slug} className="pi-recent__title">
+                {item?.image && <img className="pi-recent__cover" src={coverUrl(item.image, 80)} alt="" loading="lazy" decoding="async" />}
                 <span dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span>
               </TitleLink>
               <span className={`entry-status status-${entry.status || 'watching'}`}>{statusLabel(t, entry.status || 'watching', mediaType)}</span>

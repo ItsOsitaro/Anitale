@@ -12,7 +12,7 @@ import { mediaHref } from '@/catalog';
 import { useSiteLang } from '@/i18n';
 import { cn } from 'cn';
 import ProfileTabs from '../ProfileTabs';
-import { FavoriteGenres, ProfileReviews, StatusBreakdown, TopRated } from '../ProfileInsights';
+import { FavoriteGenres, ProfileReviews, RecentActivity, StatusBreakdown, TopRated } from '../ProfileInsights';
 import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { formatNumber, formatScore } from '@/lib/digits.js';
 import FollowListSheet from '../FollowListSheet';
@@ -80,6 +80,7 @@ export default function MobileProfile({
             </p>
           )}
           <ProfileFavorites favorites={favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
+          <RecentActivity insights={insights} />
           {insights.total > 0 && <>
             <StatusBreakdown insights={insights} />
             <TopRated insights={insights} />

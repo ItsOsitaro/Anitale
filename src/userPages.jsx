@@ -845,6 +845,8 @@ export function UserPublicProfile() {
   return (
     <main className="profile-shell">
       <FollowListSheet username={profile.username} kind={followSheet} onClose={() => setFollowSheet(null)} />
+      <div className="profile-layout">
+      <aside className="profile-sidebar" aria-label={t('profileOf', { username: profile.username })}>
       <section className="profile-banner" style={{ '--bloom': profile.bloom ?? 12 }}>
         {isOwner && <Link className="own-chip" to="/dashboard">{t('profileEdit')}</Link>}
         <div className="profile-banner__identity">
@@ -871,6 +873,14 @@ export function UserPublicProfile() {
         {!isOwner && <div className="profile-banner__social"><TasteMatch similarity={data.similarity} /><Together username={profile.username} /></div>}
       </section>
 
+      <section className="profile-sidebar__links panel" aria-label={t('profileSections')}>
+        <button type="button" onClick={() => onProfileTabChange('list')}>{t('profileLists')}</button>
+        <button type="button" onClick={() => onProfileTabChange('activity')}>{t('dbTabActivity')}</button>
+        <button type="button" onClick={() => onProfileTabChange('about')}>{t('dbTabAbout')}</button>
+      </section>
+      </aside>
+
+      <div className="profile-main">
       <div className="dash-stats profile-stats" role="list">
         <div className="stamp" role="listitem" style={{ '--bloom': profile.bloom ?? 12 }}>
           <strong>{formatNumber(insights.entryCounts.anime, lang)}</strong><span>{t('dashAnimeTab')}</span>
@@ -895,6 +905,7 @@ export function UserPublicProfile() {
             </p>
           )}
           <ProfileFavorites favorites={data.favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
+          <RecentActivity insights={insights} />
           {insights.total > 0 && (
             <div className="pi-grid">
               <div className="pi-col">
@@ -986,6 +997,8 @@ export function UserPublicProfile() {
         </section>
       )}
       {cardDialog}
+      </div>
+      </div>
     </main>
   );
 }

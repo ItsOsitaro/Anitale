@@ -3023,6 +3023,25 @@ body {
   flex-direction: column;
   gap: 18px;
 }
+.profile-layout { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); align-items: start; gap: 20px; direction: rtl; }
+.profile-sidebar, .profile-main { display: grid; min-width: 0; gap: 16px; }
+.profile-sidebar { align-content: start; }
+.profile-sidebar .profile-banner { width: 100%; }
+.profile-sidebar .profile-banner__identity { flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.profile-sidebar .profile-id-copy { width: 100%; min-width: 0; }
+.profile-sidebar .profile-id-copy h1 { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(1.2rem, 2vw, 1.55rem); }
+.profile-sidebar .profile-banner__actions { width: 100%; justify-content: center; }
+.profile-sidebar .profile-follow-counts { justify-content: center; flex-wrap: wrap; }
+.profile-sidebar__links { display: grid; gap: 4px; padding: 8px; }
+.profile-sidebar__links button { min-height: 44px; padding-inline: 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; text-align: start; cursor: pointer; }
+.profile-sidebar__links button:hover, .profile-sidebar__links button:focus-visible { background: var(--secondary); color: var(--secondary-foreground); }
+.profile-sidebar__links button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.profile-main > .profile-stats { margin: 0; }
+.profile-main > .profile-tabs { margin-block: 0; }
+.profile-main > .profile-tab-panel { display: grid; gap: 16px; }
+.profile-main > .profile-tab-panel > .pi-grid { margin: 0; }
+@media (max-width: 980px) { .profile-layout { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 14px; } }
+@media (max-width: 760px) { .profile-layout { grid-template-columns: minmax(0, 1fr); } }
 
 .dash-skeleton { height: 260px; border-radius: 24px; }
 
@@ -3959,6 +3978,8 @@ body[data-theme='dark'] .email-badge.is-pending { color: oklch(0.82 0.13 75); }
 .pi-recent, .pi-reviews { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .pi-recent li, .pi-reviews header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .pi-recent__title { font-weight: 700; }
+.pi-recent__title { display: inline-flex; min-width: 0; align-items: center; gap: 9px; }
+.pi-recent__cover { width: 32px; height: 44px; flex: 0 0 auto; border-radius: 6px; object-fit: cover; background: var(--muted); }
 .pi-recent__score { font-size: 0.8rem; padding: 1px 8px; border-radius: 999px; background: color-mix(in oklch, var(--primary) 14%, transparent); color: var(--primary); }
 .pi-recent time, .pi-reviews time { margin-inline-start: auto; color: var(--muted-foreground); font-size: 0.8rem; }
 .pi-reviews li { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
