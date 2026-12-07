@@ -5594,3 +5594,70 @@ body[data-theme='dark'] .filler-kind-pill.is-recap { color: oklch(0.8 0.11 270);
 }
 
 
+/* Public profile: compact identity header and section navigation. */
+.profile-banner {
+  border-radius: 24px;
+  padding: 28px;
+}
+.profile-id {
+  align-items: center;
+}
+.profile-id-copy {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.profile-section-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+  scrollbar-width: thin;
+}
+.profile-section-tabs button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.profile-section-tabs button.is-active {
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+.profile-section-tabs button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.profile-activity-grid {
+  align-items: start;
+}
+.profile-about {
+  margin: 0;
+}
+.profile-about__joined {
+  margin-block: 14px 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+.profile-load-more {
+  display: block;
+  min-height: 44px;
+  margin: 18px auto 4px;
+  padding-inline: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}

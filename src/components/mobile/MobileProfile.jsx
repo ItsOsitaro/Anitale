@@ -15,16 +15,16 @@ import { cn } from 'cn';
 import { profileInsights } from '@/lib/profile-insights';
 import { FavoriteGenres, ProfileReviews, RecentActivity, StatusBreakdown, TopRated } from '../ProfileInsights';
 import { coverUrl, hideBrokenCover } from '@/lib/cover';
-import { formatNumber } from '@/lib/digits.js';
+import { formatNumber, formatScore } from '@/lib/digits.js';
 import FollowListSheet from '../FollowListSheet';
 
-const TABS = ['list', 'activity', 'about'];
-const TAB_KEYS = { list: 'dbTabList', activity: 'dbTabActivity', about: 'dbTabAbout' };
+const TABS = ['overview', 'list', 'activity', 'about'];
+const TAB_KEYS = { overview: 'profileOverview', list: 'dbTabList', activity: 'dbTabActivity', about: 'dbTabAbout' };
 
-export default function MobileProfile({ onOpenFollows, followSheet, profile, entries, animeBySlug, mangaBySlug, followCounts, isOwner, followButton, reviews = [], favorites, hidden, similarity, onShareCard }) {
+export default function MobileProfile({ onOpenFollows, followSheet, profile, entries, animeBySlug, mangaBySlug, followCounts, isOwner, followButton, reviews = [], favorites, hidden, similarity, onShareCard, profileTab, onProfileTabChange }) {
   const { t, lang } = useSiteLang();
-  const [tab, setTab] = useState('list');
   const [media, setMedia] = useState('anime');
+  const [visibleCount, setVisibleCount] = useState(20);
   const bloom = profile.bloom ?? 12;
 
   const resolve = (mediaType, slug) => (mediaType === 'manga' ? mangaBySlug : animeBySlug).get(slug);
@@ -43,7 +43,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
   }, [all, animeBySlug, mangaBySlug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rated = all.filter(({ entry }) => entry.rating != null);
-  const avg = rated.length ? (rated.reduce((s, { entry }) => s + entry.rating, 0) / rated.length).toFixed(1) : '—';
+  const avg = rated.length ? formatScore(rated.reduce((s, { entry }) => s + entry.rating, 0) / rated.length, lang) : '—';
   const insights = useMemo(() => profileInsights(entries, animeBySlug, mangaBySlug), [entries, animeBySlug, mangaBySlug]);
   // Newest change first (a rating or progress update counts, not just adding a title).
   const activity = useMemo(
@@ -53,6 +53,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
   const statusLabel = (status, mediaType) => (status === 'watching' && mediaType === 'manga' ? t('status_reading') : t(`status_${status}`));
   const joined = new Date(profile.joinedAt).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB');
   const list = entries[media];
+  const visibleList = list.slice(0, visibleCount);
 
   return (
     <main className="mprofile" style={{ '--bloom': bloom }}>
@@ -92,20 +93,36 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
             key={id}
             type="button"
             role="tab"
-            aria-selected={tab === id}
-            className={cn('mobile-tabs__tab', tab === id && 'is-active')}
-            onClick={() => setTab(id)}
+            aria-selected={profileTab === id}
+            className={cn('mobile-tabs__tab', profileTab === id && 'is-active')}
+            onClick={() => onProfileTabChange(id)}
           >
             {t(TAB_KEYS[id])}
           </button>
         ))}
       </div>
 
-      {tab === 'list' && (
+      {profileTab === 'overview' && (
+        <section className="mprofile__panel mprofile__overview">
+          {!isOwner && (hidden?.anime || hidden?.manga) && (
+            <p className="profile-private panel" role="note">
+              {t(hidden.anime && hidden.manga ? 'privateListBoth' : hidden.anime ? 'privateListAnime' : 'privateListManga')}
+            </p>
+          )}
+          <ProfileFavorites favorites={favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
+          <ProfileStacks username={profile.username} />
+          <Achievements insights={insights} reviews={reviews} />
+          <StatusBreakdown insights={insights} />
+          <FavoriteGenres insights={insights} />
+          <TopRated insights={insights} />
+        </section>
+      )}
+
+      {profileTab === 'list' && (
         <section className="mprofile__panel">
           <div className="mdash__filters" role="group" aria-label={t('profileLists')}>
             {['anime', 'manga'].map((m) => (
-              <button key={m} type="button" aria-pressed={media === m} className={cn('mobile-chip', media === m && 'is-active')} onClick={() => setMedia(m)}>
+              <button key={m} type="button" aria-pressed={media === m} className={cn('mobile-chip', media === m && 'is-active')} onClick={() => { setMedia(m); setVisibleCount(20); }}>
                 {t(m === 'anime' ? 'dashAnimeTab' : 'dashMangaTab')}
                 <span className="mdash__chipcount">{formatNumber(entries[m].length, lang)}</span>
               </button>
@@ -117,7 +134,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
             <p className="mdash__none">{t('dbListEmpty')}</p>
           ) : (
             <ul className="wall">
-              {list.map((entry) => {
+            {visibleList.map((entry) => {
                 const item = resolve(media, entry.slug);
                 return (
                   <li key={entry.slug}>
@@ -132,14 +149,19 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
               })}
             </ul>
           )}
+          {!hidden?.[media] && visibleCount < list.length && (
+            <button type="button" className="profile-load-more" onClick={() => setVisibleCount((count) => Math.min(count + 20, list.length))}>
+              {t('profileLoadMore', { shown: formatNumber(Math.min(visibleCount + 20, list.length), lang), total: formatNumber(list.length, lang) })}
+            </button>
+          )}
         </section>
       )}
 
-      {tab === 'activity' && (
+      {profileTab === 'activity' && (
         <section className="mprofile__panel">
-          {activity.length === 0 ? (
+          {activity.length === 0 && !reviews.length ? (
             <p className="mdash__none">{t('dbActivityEmpty')}</p>
-          ) : (
+          ) : activity.length > 0 ? (
             <ul className="mdash__list">
               {activity.map(({ entry, mediaType }) => {
                 const item = resolve(mediaType, entry.slug);
@@ -163,22 +185,16 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
                 );
               })}
             </ul>
-          )}
+          ) : null}
+          <ProfileReviews reviews={reviews} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
         </section>
       )}
 
-      {tab === 'about' && (
+      {profileTab === 'about' && (
         <section className="mprofile__panel mprofile__about">
           <p className="mprofile__bio" dir="auto">{profile.bio || t('dbNoBio')}</p>
           {profile.about && <AboutRich text={profile.about} />}
           <p className="mprofile__joined"><time dateTime={profile.joinedAt}>{t('dashJoined', { date: joined })}</time></p>
-          <ProfileFavorites favorites={favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
-          <ProfileStacks username={profile.username} />
-          <Achievements insights={insights} reviews={reviews} />
-          <StatusBreakdown insights={insights} />
-          <FavoriteGenres insights={insights} />
-          <TopRated insights={insights} />
-          <ProfileReviews reviews={reviews} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
         </section>
       )}
     </main>

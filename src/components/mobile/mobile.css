@@ -3011,6 +3011,10 @@
   .mobile-wide-card__title { overflow-wrap: anywhere; }
   .mobile-rank-row { grid-template-columns: 26px 48px minmax(0, 1fr) auto; gap: 8px; }
   .mobile-rank-row__title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .mprofile__tabs { overflow-x: auto; scrollbar-width: none; }
+  .mprofile__tabs::-webkit-scrollbar { display: none; }
+  .mprofile__tabs .mobile-tabs__tab { flex: 0 0 auto; min-width: 76px; padding-inline: 10px; white-space: nowrap; }
+  .mprofile__overview { display: grid; gap: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
