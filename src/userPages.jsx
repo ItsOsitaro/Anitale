@@ -1,6 +1,7 @@
 import EntryDetails from '@/components/EntryDetails';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSiteLang } from './i18n.js';
@@ -15,7 +16,6 @@ import MobileListPage from '@/components/mobile/MobileListPage';
 import MobileProfile from '@/components/mobile/MobileProfile';
 import { coverUrl } from '@/lib/cover';
 import { isEmail } from './accountPages.jsx';
-import { profileInsights } from '@/lib/profile-insights';
 import ShareCardDialog from '@/components/ShareCardDialog';
 import EntryTable from '@/components/EntryTable';
 import Achievements from '@/components/Achievements';
@@ -27,6 +27,7 @@ import { ProfileStacks } from '@/stacksPages.jsx';
 import TasteMatch from '@/components/TasteMatch';
 import Together from '@/components/Together';
 import ReportButton from '@/components/ReportButton';
+import ProfileTabs from '@/components/ProfileTabs';
 import AboutEditor from '@/components/AboutEditor';
 import { AboutRich } from '@/lib/safe-markup.jsx';
 import { FavoriteGenres, ProfileReviews, RecentActivity, StatusBreakdown, TopRated } from '@/components/ProfileInsights';
@@ -448,7 +449,7 @@ export function UserDashboard() {
 }
 
 export function UserListPage() {
-  const { t } = useSiteLang();
+  const { t, lang } = useSiteLang();
   const isMobile = useIsMobile();
   const user = useUser();
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
@@ -458,6 +459,7 @@ export function UserListPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [tagFilter, setTagFilter] = useState('');
   const [planSort, setPlanSort] = useState('recent');
+  const [visibleCount, setVisibleCount] = useState(20);
   const [view, setViewState] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('anitale.listView') === 'cards' ? 'cards' : 'table'));
   const setView = (next) => { setViewState(next); try { localStorage.setItem('anitale.listView', next); } catch { /* private mode */ } };
 
@@ -484,8 +486,9 @@ export function UserListPage() {
   const listEntries = statusFilter === 'planned' && planSort === 'priority'
     ? [...byTag].sort((a, b) => (priorityRank[a.priority] ?? 3) - (priorityRank[b.priority] ?? 3))
     : byTag;
+  const visibleEntries = listEntries.slice(0, visibleCount);
   const statusFilters = ['all', 'watching', 'completed', 'on_hold', 'dropped', 'planned'].filter((key) => key === 'all' || statusCounts[key]);
-  const pickTab = (next) => { setTab(next); setStatusFilter('all'); setTagFilter(''); setPlanSort('recent'); };
+  const pickTab = (next) => { setTab(next); setStatusFilter('all'); setTagFilter(''); setPlanSort('recent'); setVisibleCount(20); };
 
   return (
     <main className="dash-shell dash-list-page">
@@ -504,21 +507,26 @@ export function UserListPage() {
           </span>
         </div>
         {tabEntries.length > 0 && <div className="status-filter" role="group" aria-label={t('dashFilterLabel')}>
-          {statusFilters.map((key) => <button key={key} type="button" aria-pressed={statusFilter === key} className={`status-filter-chip${statusFilter === key ? ' is-active' : ''}`} onClick={() => setStatusFilter(key)}>{key === 'all' ? t('dashFilterAll') : t(`status_${key}`)}<span className="filter-count">{statusCounts[key]}</span></button>)}
+          {statusFilters.map((key) => <button key={key} type="button" aria-pressed={statusFilter === key} className={`status-filter-chip${statusFilter === key ? ' is-active' : ''}`} onClick={() => { setStatusFilter(key); setVisibleCount(20); }}>{key === 'all' ? t('dashFilterAll') : t(`status_${key}`)}<span className="filter-count">{statusCounts[key]}</span></button>)}
         </div>}
         {(tagList.length > 0 || statusFilter === 'planned') && <div className="tag-filter" role="group" aria-label={t('dashFilterTags')}>
           {tagList.length > 0 && <>
-            <button type="button" aria-pressed={!activeTag} className={`status-filter-chip${!activeTag ? ' is-active' : ''}`} onClick={() => setTagFilter('')}>{t('dashFilterAll')}</button>
-            {tagList.map((tag) => <button key={tag} type="button" aria-pressed={activeTag === tag} className={`status-filter-chip${activeTag === tag ? ' is-active' : ''}`} onClick={() => setTagFilter(activeTag === tag ? '' : tag)}><span dir="auto">{tag}</span><span className="filter-count">{tagCounts[tag]}</span></button>)}
+            <button type="button" aria-pressed={!activeTag} className={`status-filter-chip${!activeTag ? ' is-active' : ''}`} onClick={() => { setTagFilter(''); setVisibleCount(20); }}>{t('dashFilterAll')}</button>
+            {tagList.map((tag) => <button key={tag} type="button" aria-pressed={activeTag === tag} className={`status-filter-chip${activeTag === tag ? ' is-active' : ''}`} onClick={() => { setTagFilter(activeTag === tag ? '' : tag); setVisibleCount(20); }}><span dir="auto">{tag}</span><span className="filter-count">{tagCounts[tag]}</span></button>)}
           </>}
-          {statusFilter === 'planned' && <label className="tag-filter__sort"><span>{t('dashSortLabel')}</span><select value={planSort} onChange={(event) => setPlanSort(event.target.value)}><option value="recent">{t('dashSortRecent')}</option><option value="priority">{t('dashSortPriority')}</option></select></label>}
+          {statusFilter === 'planned' && <label className="tag-filter__sort"><span>{t('dashSortLabel')}</span><select value={planSort} onChange={(event) => { setPlanSort(event.target.value); setVisibleCount(20); }}><option value="recent">{t('dashSortRecent')}</option><option value="priority">{t('dashSortPriority')}</option></select></label>}
         </div>}
         {listEntries.length === 0 ? <div className="empty-list"><p>{t('dashEmpty')}</p><p className="media-note">{t('dashEmptyHint')}</p></div> : view === 'table' ? (
-          <EntryTable entries={listEntries} resolve={(entry) => (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug)} mediaType={tab} />
-        ) : <div className="entry-grid">{listEntries.map((entry) => {
+          <EntryTable entries={visibleEntries} resolve={(entry) => (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug)} mediaType={tab} />
+        ) : <div className="entry-grid">{visibleEntries.map((entry) => {
           const item = (tab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
           return <EntryCard key={entry.slug} entry={entry} item={item} mediaType={tab} onRemove={(slug) => user.toggle(tab, slug)} onNoteChange={(mt, slug, note) => user.setNote(mt, slug, note)} onRatingChange={(mt, slug, rating) => user.setRating(mt, slug, rating)} onProgressChange={(mt, slug, progress) => user.setProgress(mt, slug, progress)} onDetailsChange={(mt, slug, patch) => user.setDetails(mt, slug, patch)} t={t} ariaLabel={item?.title} />;
         })}</div>}
+        {visibleCount < listEntries.length && (
+              <button type="button" className="list-load-more" onClick={() => setVisibleCount((count) => Math.min(count + 20, listEntries.length))}>
+            {t('listLoadMore', { shown: formatNumber(Math.min(visibleCount + 20, listEntries.length), lang), total: formatNumber(listEntries.length, lang) })}
+          </button>
+        )}
       </section>
     </main>
   );
@@ -667,22 +675,36 @@ export function FollowButton({ profile, onChange }) {
 export function UserPublicProfile() {
   const { lang, t } = useSiteLang();
   const isMobile = useIsMobile();
-  const { username } = useParams();
+  const { username = '' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = useUser();
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
   const [data, setData] = useState(null);
-  useEnsureTitles('anime', [...(data?.entries?.anime || []).map((entry) => entry.slug), ...(data?.favorites?.anime || []).map((f) => f.slug || f.ref).filter(Boolean)]);
-  useEnsureTitles('manga', [...(data?.entries?.manga || []).map((entry) => entry.slug), ...(data?.favorites?.manga || []).map((f) => f.slug || f.ref).filter(Boolean)]);
+  const [listPage, setListPage] = useState({ mediaType: '', entries: [], total: 0, loading: false, failed: false });
   const [notFound, setNotFound] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [profileTab, setProfileTab] = useState('overview');
   const [listTab, setListTab] = useState('anime');
-  const [visibleCount, setVisibleCount] = useState(20);
+  const [listQuery, setListQuery] = useState('');
+  const [listStatus, setListStatus] = useState('');
+  const [listSort, setListSort] = useState('recent');
+  const [listView, setListView] = useState('grid');
+  const [listReload, setListReload] = useState(0);
+  const listRequestKey = `${username}:${listTab}:${listStatus}:${listSort}:${listQuery}`;
   const [followSheet, setFollowSheet] = useState(null); // 'followers' | 'following' | null
   const [card, setCard] = useState(null);
+  const [profileMoreOpen, setProfileMoreOpen] = useState(false);
   // Follow-graph state: null until the profile loads, then a local override
   // { followers, following, isFollowing } after a follow/unfollow action.
   const [followCountsState, setFollowCountsState] = useState(null);
+  const requestedTab = searchParams.get('tab');
+  const profileTab = ['overview', 'list', 'activity', 'about'].includes(requestedTab) ? requestedTab : 'overview';
+  const ProfileMain = isMobile ? 'div' : 'main';
+  const onProfileTabChange = (next) => {
+    const updated = new URLSearchParams(searchParams);
+    if (next === 'overview') updated.delete('tab');
+    else updated.set('tab', next);
+    setSearchParams(updated);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -702,41 +724,70 @@ export function UserPublicProfile() {
     return () => { alive = false; };
   }, [username, t]);
 
+  useEnsureTitles('anime', [...(data?.favorites?.anime || []).map((f) => f.slug || f.ref).filter(Boolean), ...(data?.reviews || []).filter((review) => review.mediaType !== 'manga').map((review) => review.slug), ...(listPage.mediaType === 'anime' ? listPage.entries.map((entry) => entry.slug) : [])]);
+  useEnsureTitles('manga', [...(data?.favorites?.manga || []).map((f) => f.slug || f.ref).filter(Boolean), ...(data?.reviews || []).filter((review) => review.mediaType === 'manga').map((review) => review.slug), ...(listPage.mediaType === 'manga' ? listPage.entries.map((entry) => entry.slug) : [])]);
+
+  useEffect(() => {
+    if (!data || profileTab !== 'list' || data.hidden?.[listTab]) return undefined;
+    let active = true;
+    setListPage({ mediaType: listTab, key: listRequestKey, entries: [], total: 0, loading: true, failed: false });
+    const timer = setTimeout(() => {
+      userApi.publicProfileEntries(username, listTab, { offset: 0, limit: 20, status: listStatus, query: listQuery, sort: listSort })
+        .then((result) => { if (active) setListPage({ mediaType: listTab, key: listRequestKey, entries: result.entries || [], total: result.total || 0, loading: false, failed: false }); })
+        .catch(() => { if (active) setListPage({ mediaType: listTab, key: listRequestKey, entries: [], total: 0, loading: false, failed: true }); });
+    }, listQuery ? 220 : 0);
+    return () => { active = false; clearTimeout(timer); };
+  }, [data, username, profileTab, listTab, listStatus, listQuery, listSort, listReload, listRequestKey]);
+
+  const loadMoreList = async () => {
+    const requestKey = listRequestKey;
+    if (listPage.loading || (!listPage.failed && listPage.entries.length >= listPage.total)) return;
+    setListPage((current) => ({ ...current, key: requestKey, loading: true, failed: false }));
+    try {
+      const result = await userApi.publicProfileEntries(username, listTab, {
+        offset: listPage.entries.length, limit: 20, status: listStatus, query: listQuery, sort: listSort,
+      });
+      setListPage((current) => current.mediaType === listTab && current.key === requestKey
+        ? { ...current, entries: [...current.entries, ...(result.entries || [])], total: result.total || 0, loading: false, failed: false }
+        : current);
+    } catch {
+      setListPage((current) => ({ ...current, loading: false, failed: true }));
+    }
+  };
+
+  const retryList = () => {
+    if (listPage.entries.length < listPage.total) loadMoreList();
+    else setListReload((current) => current + 1);
+  };
+
   if (notFound) {
     return (
-      <main className="auth-shell">
+      <ProfileMain className="auth-shell">
         <section className="auth-card" aria-labelledby="profileMissingHeading">
           <h1 id="profileMissingHeading">{t('userNotFound')}</h1>
           <p className="auth-switch"><Link to="/">{t('backHome')}</Link></p>
         </section>
-      </main>
+      </ProfileMain>
     );
   }
   if (loadFailed) {
     return (
-      <main className="profile-shell">
+      <ProfileMain className="profile-shell">
         <p className="media-note" role="alert">{t('authGenericError')}</p>
-      </main>
+      </ProfileMain>
     );
   }
   if (!data) {
     return (
-      <main className="profile-shell" aria-busy="true"><Skeleton className="dash-skeleton" /></main>
+      <ProfileMain className="profile-shell" aria-busy="true"><Skeleton className="dash-skeleton" /></ProfileMain>
     );
   }
 
-  const { user: profile, entries } = data;
+  const { user: profile } = data;
+  const insights = data.summary;
   const isOwner = user.me && user.me.username.toLowerCase() === profile.username.toLowerCase();
-  const listEntries = entries[listTab];
-  const visibleEntries = listEntries.slice(0, visibleCount);
+  const listEntries = listPage.mediaType === listTab ? listPage.entries : [];
   const followCounts = followCountsState ?? { followers: data.followers ?? 0, following: data.following ?? 0, isFollowing: Boolean(data.isFollowing) };
-  const allRated = [...entries.anime, ...entries.manga].filter((entry) => entry.rating != null);
-  const profileAvgRating = allRated.length
-    ? (allRated.reduce((sum, entry) => sum + entry.rating, 0) / allRated.length).toFixed(1)
-    : null;
-
-  const resolve = (entry) => (listTab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
-  const insights = profileInsights(entries, animeBySlug, mangaBySlug);
   const openCard = () => setCard(profileCardData({ profile, insights, lang, t, formatNumber, formatScore, genreLabel, coverUrl }));
   const cardDialog = card && <ShareCardDialog kind="profile" data={card} fileName={`anitale-${profile.username}`} onClose={() => setCard(null)} />;
 
@@ -748,7 +799,25 @@ export function UserPublicProfile() {
         onOpenFollows={setFollowSheet}
         followSheet={followSheet}
         profile={profile}
-        entries={entries}
+        listEntries={listEntries}
+        listTotal={listPage.total}
+        listMedia={listTab}
+        listLoading={listPage.loading}
+        listFailed={listPage.failed}
+        listQuery={listQuery}
+        listStatus={listStatus}
+        listSort={listSort}
+        listView={listView}
+        insights={insights}
+        moreOpen={profileMoreOpen}
+        onMoreToggle={setProfileMoreOpen}
+        onListQueryChange={(value) => { setListQuery(value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}
+        onListStatusChange={(value) => { setListStatus(value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}
+        onListSortChange={(value) => { setListSort(value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}
+        onListViewChange={setListView}
+        onListMediaChange={(value) => { setListTab(value); setListPage({ mediaType: value, entries: [], total: 0, loading: false, failed: false }); }}
+        onListLoadMore={loadMoreList}
+        onListRetry={retryList}
         animeBySlug={animeBySlug}
         mangaBySlug={mangaBySlug}
         followCounts={followCounts}
@@ -758,7 +827,7 @@ export function UserPublicProfile() {
         similarity={isOwner ? null : data.similarity}
         isOwner={Boolean(isOwner)}
         profileTab={profileTab}
-        onProfileTabChange={setProfileTab}
+        onProfileTabChange={onProfileTabChange}
         followButton={(
           <FollowButton
             profile={{ ...profile, isFollowing: followCounts.isFollowing }}
@@ -777,15 +846,15 @@ export function UserPublicProfile() {
     <main className="profile-shell">
       <FollowListSheet username={profile.username} kind={followSheet} onClose={() => setFollowSheet(null)} />
       <section className="profile-banner" style={{ '--bloom': profile.bloom ?? 12 }}>
-        {isOwner && <Link className="own-chip" to="/dashboard">{t('ownProfile')}</Link>}
+        {isOwner && <Link className="own-chip" to="/dashboard">{t('profileEdit')}</Link>}
         <div className="profile-banner__identity">
           <Avatar name={profile.username} bloom={profile.bloom} size="lg" />
           <div className="profile-id-copy">
             <h1>{profile.username}</h1>
             <p className="profile-id-copy__joined"><time dateTime={profile.joinedAt}>{t('dashJoined', { date: new Date(profile.joinedAt).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB') })}</time></p>
             <div className="profile-follow-counts">
-              <button type="button" onClick={() => setFollowSheet('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
-              <button type="button" onClick={() => setFollowSheet('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
+              <button type="button" disabled={!followCounts.followers} onClick={() => setFollowSheet('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
+              <button type="button" disabled={!followCounts.following} onClick={() => setFollowSheet('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
             </div>
           </div>
           <div className="profile-banner__actions">
@@ -804,36 +873,28 @@ export function UserPublicProfile() {
 
       <div className="dash-stats profile-stats" role="list">
         <div className="stamp" role="listitem" style={{ '--bloom': profile.bloom ?? 12 }}>
-          <strong>{formatNumber(entries.anime.length, lang)}</strong><span>{t('dashAnimeTab')}</span>
+          <strong>{formatNumber(insights.entryCounts.anime, lang)}</strong><span>{t('dashAnimeTab')}</span>
         </div>
         <div className="stamp" role="listitem" style={{ '--bloom': profile.bloom ?? 12 }}>
-          <strong>{formatNumber(entries.manga.length, lang)}</strong><span>{t('dashMangaTab')}</span>
+          <strong>{formatNumber(insights.entryCounts.manga, lang)}</strong><span>{t('dashMangaTab')}</span>
         </div>
-        {profileAvgRating && (
+        {insights.average != null && (
           <div className="stamp" role="listitem" style={{ '--bloom': profile.bloom ?? 12 }}>
-            <strong>{formatScore(profileAvgRating, lang)}</strong><span>{t('dashAvgRating')}</span>
+            <strong>{formatScore(insights.average, lang)}</strong><span>{t('dashAvgRating')} <small>{t('profileRatingCount', { n: formatNumber(insights.ratingCount, lang) })}</small></span>
           </div>
         )}
       </div>
 
-      <nav className="profile-section-tabs" role="tablist" aria-label={t('profileSections')}>
-        {['overview', 'list', 'activity', 'about'].map((section) => (
-          <button key={section} type="button" role="tab" aria-selected={profileTab === section} className={profileTab === section ? 'is-active' : ''} onClick={() => setProfileTab(section)}>
-            {t(section === 'overview' ? 'profileOverview' : section === 'list' ? 'dbTabList' : section === 'activity' ? 'dbTabActivity' : 'dbTabAbout')}
-          </button>
-        ))}
-      </nav>
+      <ProfileTabs active={profileTab} onChange={onProfileTabChange} counts={{ list: insights.entryCounts.anime + insights.entryCounts.manga }} />
 
       {profileTab === 'overview' && (
-        <>
+        <section className="profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
           {!isOwner && (data.hidden?.anime || data.hidden?.manga) && (
             <p className="profile-private panel" role="note">
               {t(data.hidden.anime && data.hidden.manga ? 'privateListBoth' : data.hidden.anime ? 'privateListAnime' : 'privateListManga')}
             </p>
           )}
           <ProfileFavorites favorites={data.favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
-          <ProfileStacks username={profile.username} />
-          <Achievements insights={insights} reviews={data.reviews || []} />
           {insights.total > 0 && (
             <div className="pi-grid">
               <div className="pi-col">
@@ -845,18 +906,22 @@ export function UserPublicProfile() {
               </div>
             </div>
           )}
-        </>
+          <details className="profile-secondary panel" onToggle={(event) => setProfileMoreOpen(event.currentTarget.open)}>
+            <summary>{t('profileMoreSections')}</summary>
+            {profileMoreOpen && <><ProfileStacks username={profile.username} /><Achievements insights={insights} reviews={data.reviews || []} /></>}
+          </details>
+        </section>
       )}
 
       {profileTab === 'activity' && (
-        <div className="pi-grid profile-activity-grid">
+        <div className="pi-grid profile-activity-grid profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
           <div className="pi-col"><RecentActivity insights={insights} /></div>
           <div className="pi-col"><ProfileReviews reviews={data.reviews} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} /></div>
         </div>
       )}
 
       {profileTab === 'about' && (
-        <section className="profile-about panel" aria-label={t('aboutTitle')}>
+        <section className="profile-about panel profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
           <h2>{t('aboutTitle')}</h2>
           {profile.bio && <p className="profile-bio" dir="auto">{profile.bio}</p>}
           {profile.about ? <AboutRich text={profile.about} /> : !profile.bio && <p>{t('dbNoBio')}</p>}
@@ -865,30 +930,60 @@ export function UserPublicProfile() {
       )}
 
       {profileTab === 'list' && (
-        <>
+        <section className="profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
           {!isOwner && (data.hidden?.anime || data.hidden?.manga) && (
             <p className="profile-private panel" role="note">
               {t(data.hidden.anime && data.hidden.manga ? 'privateListBoth' : data.hidden.anime ? 'privateListAnime' : 'privateListManga')}
             </p>
           )}
           <section className="dash-lists panel" aria-label={t('profileLists')}>
-          <div className="list-tabs" role="tablist" aria-label={t('profileLists')}>
-            <button role="tab" aria-selected={listTab === 'anime'} className={listTab === 'anime' ? 'is-active' : ''} onClick={() => { setListTab('anime'); setVisibleCount(20); }}>{t('dashAnimeTab')}</button>
-            <button role="tab" aria-selected={listTab === 'manga'} className={listTab === 'manga' ? 'is-active' : ''} onClick={() => { setListTab('manga'); setVisibleCount(20); }}>{t('dashMangaTab')}</button>
-            <span className="list-count">{t('total', { n: formatNumber(listEntries.length, lang) })}</span>
+          <div className="list-tabs" role="group" aria-label={t('profileLists')}>
+            <button type="button" aria-pressed={listTab === 'anime'} className={listTab === 'anime' ? 'is-active' : ''} onClick={() => { setListTab('anime'); setListPage({ mediaType: 'anime', entries: [], total: 0, loading: false, failed: false }); }}>{t('dashAnimeTab')} <span>{formatNumber(insights.entryCounts.anime, lang)}</span></button>
+            <button type="button" aria-pressed={listTab === 'manga'} className={listTab === 'manga' ? 'is-active' : ''} onClick={() => { setListTab('manga'); setListPage({ mediaType: 'manga', entries: [], total: 0, loading: false, failed: false }); }}>{t('dashMangaTab')} <span>{formatNumber(insights.entryCounts.manga, lang)}</span></button>
           </div>
-          {listEntries.length === 0 ? <p className="empty-list">{t('dbListEmpty')}</p> : (
+          <div className="profile-list-tools">
+            <label className="profile-list-search">
+              <span>{t('profileSearch')}</span>
+              <input type="search" value={listQuery} onChange={(event) => { setListQuery(event.target.value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }} />
+            </label>
+            <label><span>{t('profileStatusFilter')}</span><select value={listStatus} onChange={(event) => { setListStatus(event.target.value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}><option value="">{t('profileStatusAll')}</option>{['watching', 'completed', 'on_hold', 'dropped', 'planned'].map((status) => <option key={status} value={status}>{t(`status_${status}`)}</option>)}</select></label>
+            <label><span>{t('profileSort')}</span><select value={listSort} onChange={(event) => { setListSort(event.target.value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}><option value="recent">{t('profileSortRecent')}</option><option value="title">{t('profileSortTitle')}</option><option value="rating">{t('profileSortRating')}</option></select></label>
+          </div>
+          <div className="profile-list-actions">
+            <div className="profile-list-view" role="group" aria-label={t('profileViewMode')}>
+              <button type="button" aria-pressed={listView === 'grid'} onClick={() => setListView('grid')}><LayoutGrid aria-hidden="true" />{t('profileViewGrid')}</button>
+              <button type="button" aria-pressed={listView === 'rows'} onClick={() => setListView('rows')}><List aria-hidden="true" />{t('profileViewRows')}</button>
+            </div>
+            <p className="profile-results" aria-live="polite">{t('profileResults', { shown: formatNumber(listEntries.length, lang), total: formatNumber(listPage.total, lang) })}</p>
+          </div>
+          {listPage.loading && listEntries.length === 0 ? <p className="profile-list-feedback" role="status">{t('profileListLoading')}</p> : null}
+          {listPage.failed && <p className="profile-list-feedback" role="alert">{t('profileListRetry')} <button type="button" onClick={retryList}>{t('profileRetry')}</button></p>}
+          {!listPage.loading && !listPage.failed && listPage.total === 0 ? <div className="empty-list"><p>{listQuery || listStatus ? t('dashFilterNoMatch') : t('dbListEmpty')}</p>{(listQuery || listStatus || listSort !== 'recent') && <button type="button" className="profile-clear-filters" onClick={() => { setListQuery(''); setListStatus(''); setListSort('recent'); }}>{t('dashClearFilters')}</button>}</div> : null}
+          {listEntries.length > 0 && listView === 'grid' && (
             <div className="entry-grid">
-              {visibleEntries.map((entry) => <EntryCard key={entry.slug} entry={entry} item={resolve(entry)} mediaType={listTab} t={t} ariaLabel={resolve(entry)?.title} />)}
+              {listEntries.map((entry) => {
+                const item = (listTab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
+                return <EntryCard key={entry.slug} entry={entry} item={item} mediaType={listTab} t={t} ariaLabel={item?.title} />;
+              })}
             </div>
           )}
-          {visibleCount < listEntries.length && (
-            <button type="button" className="profile-load-more" onClick={() => setVisibleCount((count) => Math.min(count + 20, listEntries.length))}>
-              {t('profileLoadMore', { shown: formatNumber(Math.min(visibleCount + 20, listEntries.length), lang), total: formatNumber(listEntries.length, lang) })}
+          {listEntries.length > 0 && listView === 'rows' && <ul className="profile-entry-rows">
+            {listEntries.map((entry) => {
+              const item = (listTab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
+              return <li key={entry.slug}><Link className="lib-row" to={item ? mediaHref(item, listTab) : '#'}>
+                <span className="lib-row__cover">{item?.image ? <img src={coverUrl(item.image, 120)} alt="" loading="lazy" decoding="async" /> : <span>{entry.slug.slice(0, 2)}</span>}</span>
+                <span className="lib-row__copy"><span className="lib-row__title" dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span><span className="lib-row__meta"><EntryBadge status={entry.status || 'watching'} mediaType={listTab} t={t} />{entry.progress != null && <span>{t('progressLabel')} {formatNumber(entry.progress, lang)}</span>}</span></span>
+                {entry.rating != null && <span className="lib-row__score"><strong dir="ltr">{formatNumber(entry.rating, lang)}</strong><small dir="ltr">/10</small></span>}
+              </Link></li>;
+            })}
+          </ul>}
+          {listEntries.length < listPage.total && (
+            <button type="button" className="profile-load-more" disabled={listPage.loading} onClick={loadMoreList}>
+              {listPage.loading ? t('profileListLoading') : t('profileLoadMore', { shown: formatNumber(Math.min(listEntries.length + 20, listPage.total), lang), total: formatNumber(listPage.total, lang) })}
             </button>
           )}
           </section>
-        </>
+        </section>
       )}
       {cardDialog}
     </main>

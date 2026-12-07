@@ -14,7 +14,7 @@ import { sendMail, siteUrl, verifyEmailMail, resetPasswordMail } from './mailer.
 import { animeInput, loginInput, mangaAdminPatch, siteAdminUserCreate, siteAdminUserPatch, siteChangePasswordInput, siteEmailChangeInput, siteForgotInput, siteProfileInput, siteRegisterInput, siteRecInput, siteReviewInput, siteResetInput, siteVerifyInput, siteUserEntryInput, malImportInput, WEEKDAYS } from './schemas.js';
 import { foldTitle, parseSynopsis, rowToItem, slugify } from './shape.js';
 import { animeRowsBy, coreAnimeRows, deleteAnime, deleteManga, adminUpdateManga, getMangaByMalId, getMangaBySlug, getByMalId, getBySlug, insertAnime, insertManga, listManga, listMangaCore, mangaItemsBy, mangaRowToItem, updateAnime, updateManga } from './repo.js';
-import { adminDeleteUser, adminAllUsers, adminGetUser, adminGetUserById, adminListUsers, adminRenameUser, adminSetUserPassword, consumeToken, createUser, ownUser, getUserByEmail, issueToken, markEmailVerified, setUserEmail, setUserPassword, tokenIssuedRecently, deleteEntry, followCounts, followUser, friendFeed, friendsOn, getUserByUsername, isFollowing, listEntries, canSeeList, setPrivacy, setAbout, tasteSimilarity, listFollowers, listFollowing, publicUser, setAvatarColor, setBio, unfollowUser, upsertEntry, verifySiteCredentials } from './users.js';
+import { adminDeleteUser, adminAllUsers, adminGetUser, adminGetUserById, adminListUsers, adminRenameUser, adminSetUserPassword, consumeToken, createUser, ownUser, getUserByEmail, issueToken, markEmailVerified, setUserEmail, setUserPassword, tokenIssuedRecently, deleteEntry, followCounts, followUser, friendFeed, friendsOn, getUserByUsername, isFollowing, listEntries, listUserEntryPage, canSeeList, setPrivacy, setAbout, tasteSimilarity, listFollowers, listFollowing, publicUser, setAvatarColor, setBio, unfollowUser, upsertEntry, verifySiteCredentials } from './users.js';
 import { registerChatBotRoutes } from './chat-bots.js';
 import { registerCalendarRoutes } from './calendar.js';
 import { registerContinueRoutes } from './continue-series.js';
@@ -36,6 +36,7 @@ import { recentSeasons, premieredKey } from '../src/lib/landing.js';
 import { exportData } from './export-data.js';
 import { coverUrlFor,  cleanupTemp, MAX_IMAGE_BYTES, promoteTempCover, removeCoversForSlug, saveCoverBuffer, saveTempCover,
 } from './images.js';
+import { buildProfileSnapshot } from './profile-snapshot.js';
 import { downloadImage, fetchAnimeFull, fetchMangaFull, tenraiCircuitOpen, mapTenraiMangaToDraft, mapTenraiToDraft, searchAnime, searchManga } from './tenrai.js';
 import { anilistFacetSearch, anilistImport, anilistImportMany, anilistMangaDraft, anilistMangaDraftMany, anilistSearch, anilistUserList } from './anilist.js';
 import { mapPool } from './pool.js';
@@ -432,10 +433,10 @@ export const createApp = () => {
     const seeManga = canSeeList(row, 'manga', viewer?.id ?? null);
     res.json({
       user: { ...publicUser(row), about: row.about || '' },
-      entries: {
-        anime: seeAnime ? mine.anime.map(({ note, ...rest }) => rest) : [],
-        manga: seeManga ? mine.manga.map(({ note, ...rest }) => rest) : [],
-      },
+      summary: buildProfileSnapshot({
+        anime: seeAnime ? mine.anime : [],
+        manga: seeManga ? mine.manga : [],
+      }),
       // Tells the page to say "this list is private" instead of "nothing here".
       hidden: { anime: !seeAnime, manga: !seeManga },
       reviews: listUserReviews(row.id, 10, viewer?.id ?? null),
@@ -445,6 +446,25 @@ export const createApp = () => {
       ...(viewer && viewer.id !== row.id ? { isFollowing: isFollowing(viewer.id, row.id) } : {}),
       ...(viewer && viewer.id !== row.id ? { similarity: tasteSimilarity(viewer.id, row.id) } : {}),
     });
+  });
+
+  app.get('/api/users/:username/entries', (req, res) => {
+    const row = getUserByUsername(req.params.username);
+    if (!row) throw httpError(404, 'User not found');
+    const mediaType = req.query.type === 'manga' ? 'manga' : req.query.type === 'anime' ? 'anime' : '';
+    if (!mediaType) throw httpError(400, 'Invalid media type');
+    const viewerName = currentSiteUser(req);
+    const viewer = viewerName ? getUserByUsername(viewerName) : null;
+    if (!canSeeList(row, mediaType, viewer?.id ?? null)) {
+      res.json({ entries: [], total: 0, hidden: true });
+      return;
+    }
+    const limit = Math.max(1, Math.min(40, Number.parseInt(req.query.limit, 10) || 20));
+    const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
+    const status = ['watching', 'completed', 'on_hold', 'dropped', 'planned'].includes(String(req.query.status)) ? String(req.query.status) : '';
+    const sort = ['recent', 'title', 'rating'].includes(String(req.query.sort)) ? String(req.query.sort) : 'recent';
+    const page = listUserEntryPage(row.id, mediaType, { limit, offset, status, query: req.query.q, sort });
+    res.json({ ...page, hidden: false });
   });
 
   // ---------- Notifications (bell) ----------

@@ -165,6 +165,41 @@ export const listEntries = (userId) => db
     return acc;
   }, { anime: [], manga: [] });
 
+const shapeEntry = (entry) => ({
+  slug: entry.slug,
+  status: entry.status,
+  rating: entry.rating ?? null,
+  progress: entry.progress ?? null,
+  startDate: entry.start_date || null,
+  finishDate: entry.finish_date || null,
+  rewatch: entry.rewatch || 0,
+  priority: entry.priority || null,
+  tags: splitTags(entry.tags),
+  added: entry.created_at,
+  updated: entry.updated_at || entry.created_at,
+});
+
+export const listUserEntryPage = (userId, mediaType, { limit = 20, offset = 0, status = '', query = '', sort = 'recent' } = {}) => {
+  const search = String(query || '').trim().slice(0, 100);
+  const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+  const titleFa = mediaType === 'manga' ? 'm.title_fa' : 'a.title_fa';
+  const title = mediaType === 'manga' ? 'm.title' : 'a.title';
+  const orderBy = sort === 'title'
+    ? `COALESCE(NULLIF(${titleFa}, ''), ${title}, e.slug) COLLATE NOCASE ASC, e.rowid DESC`
+    : sort === 'rating'
+      ? 'e.rating IS NULL ASC, e.rating DESC, e.updated_at DESC, e.rowid DESC'
+      : 'e.created_at DESC, e.rowid DESC';
+  const source = mediaType === 'manga' ? 'manga m ON m.slug = e.slug' : 'anime a ON a.slug = e.slug';
+  const where = `e.user_id = ? AND e.media_type = ? AND (? = '' OR e.status = ?) AND (? = '' OR e.slug LIKE ? ESCAPE '\\' COLLATE NOCASE OR ${title} LIKE ? ESCAPE '\\' COLLATE NOCASE OR ${titleFa} LIKE ? ESCAPE '\\' COLLATE NOCASE)`;
+  const params = [userId, mediaType, status, status, search, pattern, pattern, pattern];
+  const count = Number(db.prepare(`SELECT COUNT(*) AS n FROM user_entries e LEFT JOIN ${source} WHERE ${where}`).get(...params)?.n || 0);
+  const rows = db.prepare(`
+    SELECT e.slug, e.status, e.rating, e.progress, e.start_date, e.finish_date, e.rewatch, e.priority, e.tags, e.created_at, e.updated_at
+    FROM user_entries e LEFT JOIN ${source} WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?
+  `).all(...params, limit, offset);
+  return { entries: rows.map(shapeEntry), total: count };
+};
+
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
 // `extra` carries the A3 list details: { startDate, finishDate, rewatch, priority, tags }.

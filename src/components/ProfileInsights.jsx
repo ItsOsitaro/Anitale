@@ -4,6 +4,7 @@ import { mediaHref } from '@/catalog';
 import { useSiteLang } from '@/i18n';
 import { STATUS_ORDER } from '@/lib/profile-insights';
 import { coverUrl } from '@/lib/cover';
+import { genreLabel } from '@/lib/genre-kinds';
 
 const statusLabel = (t, status, mediaType) => (status === 'watching' && mediaType === 'manga' ? t('status_reading') : t(`status_${status}`));
 
@@ -56,14 +57,14 @@ export function StatusBreakdown({ insights }) {
 }
 
 export function FavoriteGenres({ insights }) {
-  const { t } = useSiteLang();
+  const { t, lang } = useSiteLang();
   if (insights.topGenres.length === 0) return null;
   return (
     <section className="pi-block" aria-labelledby="piGenreHead">
       <h2 id="piGenreHead" className="pi-head">{t('piGenresHead')}</h2>
       <ul className="pi-genres">
         {insights.topGenres.map(({ genre, count }) => (
-          <li key={genre}>{genre} <small dir="ltr">{count}</small></li>
+          <li key={genre}>{genreLabel(genre, lang)} <small dir="ltr">{count}</small></li>
         ))}
       </ul>
     </section>

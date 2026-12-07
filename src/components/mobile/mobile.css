@@ -2593,13 +2593,13 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 0 16px 18px;
+  padding: 0 16px 14px;
   isolation: isolate;
 }
 .mprofile__backdrop {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 174px;
+  height: 132px;
   display: flex;
   overflow: hidden;
   background: linear-gradient(135deg, var(--bloom-a), var(--bloom-b));
@@ -2623,14 +2623,16 @@
   margin-top: 86px;
 }
 .mprofile__avatar {
+  position: relative;
   width: 82px;
   height: 82px;
+  margin-block-start: 50px;
   font-size: 36px;
   box-shadow: 0 0 0 5px var(--background), 0 12px 26px -10px color-mix(in oklch, var(--foreground) 34%, transparent);
 }
 .mprofile__name {
   position: relative;
-  margin-top: 14px;
+  margin-top: 10px;
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.3;
@@ -2645,7 +2647,8 @@
   font-size: 13px;
   color: var(--muted-foreground);
 }
-.mprofile__follow-counts button { min-height: 38px !important; padding: 5px 12px !important; border: 1px solid var(--border) !important; border-radius: 12px; background: color-mix(in oklch, var(--card) 86%, transparent); }
+.mprofile__follow-counts button { min-width: 44px; min-height: 44px !important; padding: 6px 12px !important; border: 1px solid var(--border) !important; border-radius: 12px; background: color-mix(in oklch, var(--card) 86%, transparent); }
+.mprofile__follow-counts button:disabled { opacity: .58; cursor: default; }
 .mprofile__follow-counts strong {
   color: var(--foreground);
   font-weight: 800;
@@ -2662,6 +2665,10 @@
   align-items: center;
   justify-content: center;
 }
+.mprofile__owner-actions { position: relative; display: flex; width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 10px; }
+.mprofile__owner-chip { display: inline-flex; min-height: 32px; align-items: center; padding-inline: 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted-foreground); font-size: 12px; font-weight: 700; }
+.mprofile__owner-actions .mprofile__own { width: auto; min-width: min(100%, 190px); margin: 0; padding-inline: 18px; }
+.mprofile__share { min-height: 44px; padding-inline: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 700; }
 .mprofile__hero > .report-btn { width: auto; min-height: 40px; margin-block-start: 4px; background: transparent; }
 .mprofile__own {
   background: var(--secondary);
@@ -2685,7 +2692,7 @@
   backdrop-filter: blur(18px) saturate(1.3);
   box-shadow: 0 8px 24px -20px color-mix(in oklch, var(--foreground) 55%, transparent);
 }
-.mprofile__tabs .mobile-tabs__tab { min-height: 42px; }
+.mprofile__tabs .mobile-tabs__tab { min-height: 44px; }
 .mprofile__panel {
   padding: 14px 16px 0;
 }
@@ -2728,6 +2735,7 @@
 .wall__status.status-on_hold { background: oklch(0.82 0.15 85); }
 .wall__status.status-dropped { background: oklch(0.6 0.02 300); }
 .wall__status.status-planned { background: oklch(0.68 0.14 250); }
+.wall__status-label { position: absolute; inset-block-end: 7px; inset-inline-start: 7px; max-width: calc(100% - 14px); min-height: 24px; display: inline-flex; align-items: center; padding: 3px 8px; border: 1px solid color-mix(in oklch, white 28%, transparent); border-radius: 999px; background: color-mix(in oklch, var(--card) 88%, black); color: var(--card-foreground); font-size: 10.5px; font-weight: 800; line-height: 1.15; box-shadow: 0 2px 8px #0005; }
 .wall__rating {
   position: absolute;
   top: 6px;
@@ -2754,6 +2762,29 @@
   flex-direction: column;
   gap: 10px;
 }
+.profile-tab-count { min-width: 22px; min-height: 22px; font-size: 11px; }
+.profile-list-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 10px; }
+.profile-list-tools .profile-list-search { grid-column: 1 / -1; }
+.profile-list-tools label { display: grid; gap: 5px; min-width: 0; color: var(--muted-foreground); font-size: 12px; font-weight: 700; }
+.profile-list-tools input, .profile-list-tools select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; }
+.profile-list-view { display: flex; gap: 6px; margin-block: 10px; }
+.profile-list-view button { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding-inline: 12px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); color: var(--muted-foreground); font: inherit; font-size: 13px; }
+.profile-list-view button svg { width: 16px; height: 16px; }
+.profile-list-view button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in oklch, var(--primary) 10%, var(--card)); color: var(--primary); }
+.profile-entry-rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.profile-entry-rows .lib-row { min-height: 68px; }
+.profile-clear-filters { min-height: 44px; padding-inline: 14px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); color: var(--primary); font: inherit; }
+.profile-results { margin: 10px 0; color: var(--muted-foreground); font-size: 12px; }
+.profile-list-feedback { padding: 12px; border-radius: 12px; background: var(--card); color: var(--muted-foreground); }
+.profile-list-feedback button { min-height: 44px; padding-inline: 14px; border: 0; border-radius: 10px; background: var(--secondary); color: var(--secondary-foreground); font: inherit; font-weight: 700; }
+.profile-activity-date { color: var(--muted-foreground); font-size: 11.5px; }
+.mprofile__stats small { display: block; margin-block-start: 3px; color: var(--muted-foreground); font-size: 10.5px; font-weight: 600; }
+.profile-secondary { padding: 0; overflow: clip; }
+.profile-secondary > summary { min-height: 48px; display: flex; align-items: center; padding-inline: 14px; color: var(--primary); font-weight: 800; }
+.profile-secondary[open] > summary { border-block-end: 1px solid var(--border); }
+.profile-secondary > :not(summary) { margin-inline: 12px; }
+.profile-tab-panel { scroll-margin-block-start: 68px; }
+.mprofile__tabs .mobile-tabs__tab:focus-visible, .profile-tab-panel :focus-visible, .profile-list-tools :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .mprofile__bio {
   padding: 16px;
   border-radius: 20px;
@@ -2926,7 +2957,7 @@
   .mobile-topbar__login { padding-inline: 12px; }
   .mobile-topbar { gap: 6px; padding-inline: 8px; }
 }
-.mprofile__follow-counts button { border: 0; padding: 4px 0; min-height: 32px; }
+.mprofile__follow-counts button { min-height: 44px !important; padding: 6px 12px !important; border: 1px solid var(--border) !important; }
 
 .mobile-search__all { display: block; padding: 14px 4px; font-weight: 700; color: var(--primary); text-decoration: none; text-align: center; }
 

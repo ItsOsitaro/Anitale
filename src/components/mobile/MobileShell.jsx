@@ -32,7 +32,7 @@ export default function MobileShell({ children }) {
     setAlertsOpen(false);
   }, [pathname]);
 
-  const focused = FOCUSED_ROUTES.includes(pathname);
+  const focused = FOCUSED_ROUTES.includes(pathname) || pathname.startsWith('/user/');
 
   return (
     <>

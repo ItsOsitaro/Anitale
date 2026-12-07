@@ -67,6 +67,12 @@ export const userApi = {
   setNotificationPref: (key, enabled) => request('PUT', '/api/user/notification-prefs', { key, enabled }),
   followList: (username, kind) => request('GET', `/api/users/${encodeURIComponent(username)}/${kind}`),
   publicProfile: (username) => request('GET', `/api/users/${encodeURIComponent(username)}`),
+  publicProfileEntries: (username, type, { offset = 0, limit = 20, status = '', query = '', sort = 'recent' } = {}) => {
+    const params = new URLSearchParams({ type, offset: String(offset), limit: String(limit), sort });
+    if (status) params.set('status', status);
+    if (query) params.set('q', query);
+    return request('GET', `/api/users/${encodeURIComponent(username)}/entries?${params}`);
+  },
   follow: (username) => request('POST', `/api/users/${encodeURIComponent(username)}/follow`),
   unfollow: (username) => request('DELETE', `/api/users/${encodeURIComponent(username)}/follow`),
   feed: () => request('GET', '/api/feed'),
@@ -74,9 +80,10 @@ export const userApi = {
   commonLists: () => request('GET', '/api/user/common-lists'),
 };
 
-const LIST_KEYS = { anime: 'malAnimeList', manga: 'malMangaList' };
+// The old keys can contain a signed-in account's private list.
+const LIST_KEYS = { anime: 'anitale.guest.anime', manga: 'anitale.guest.manga' };
 const GUEST_DEFAULT = 'watching';
-// A3 list details kept next to the basics in localStorage, so they survive logout and migrate on login.
+// Guest details accompany the entry when it is imported.
 const DETAIL_KEYS = ['startDate', 'finishDate', 'rewatch', 'priority', 'tags'];
 const detailsOf = (entry) => ({
   startDate: entry?.startDate || null,
@@ -109,14 +116,6 @@ const writeGuestEntries = (mediaType, list) => {
   try { localStorage.setItem(LIST_KEYS[mediaType], JSON.stringify(list)); } catch { /* ignore */ }
 };
 
-// Logged-in lists are mirrored back to localStorage (with their statuses) so
-// the guest state after logout picks up exactly where the account left off.
-const mirrorToLocalStorage = (entries) => {
-  for (const mediaType of ['anime', 'manga']) {
-    writeGuestEntries(mediaType, entries[mediaType].map((entry) => ({ slug: entry.slug, status: entry.status, note: entry.note || '', rating: entry.rating ?? null, progress: entry.progress ?? null, added: entry.added || null, ...detailsOf(entry) })));
-  }
-};
-
 const normalizeEntry = (entry) => ({
   slug: typeof entry === 'string' ? entry : entry.slug,
   status: typeof entry === 'string' ? 'watching' : (entry.status || 'watching'),
@@ -146,12 +145,23 @@ export const useUser = () => useContext(UserContext);
 
 // Converts a guest's localStorage lists into real server entries after login/register,
 // keeping the status the guest had chosen locally.
-const migrateGuestLists = async () => {
+const migrateGuestLists = async (serverEntries) => {
+  let imported = false;
   for (const mediaType of ['anime', 'manga']) {
+    const existing = new Set(serverEntries[mediaType].map(({ slug }) => slug));
+    const transferred = new Set();
     for (const entry of readGuestEntries(mediaType)) {
-      try { await userApi.addEntry(mediaType, entry.slug, entry.status, undefined, undefined, undefined, nonEmptyDetails(entry)); } catch { /* keep going */ }
+      if (!existing.has(entry.slug)) {
+        try {
+          await userApi.addEntry(mediaType, entry.slug, entry.status, entry.note || undefined, entry.rating ?? undefined, entry.progress ?? undefined, nonEmptyDetails(entry));
+          imported = true;
+        } catch { continue; }
+      }
+      transferred.add(entry.slug);
     }
+    if (transferred.size) writeGuestEntries(mediaType, readGuestEntries(mediaType).filter(({ slug }) => !transferred.has(slug)));
   }
+  return imported;
 };
 
 export function UserProvider({ children }) {
@@ -165,13 +175,15 @@ export function UserProvider({ children }) {
   }));
 
   const refresh = useCallback(async (migrate = false) => {
-    if (migrate) await migrateGuestLists();
     try {
       const { user, entries: serverEntries } = await userApi.me();
-      setMe(user || null);
       const normalized = normalize(serverEntries);
+      setMe(user || null);
       setEntries(normalized);
-      if (user) mirrorToLocalStorage(normalized);
+      if (migrate && user && await migrateGuestLists(normalized)) {
+        const updated = await userApi.me();
+        if (updated.user?.username === user.username) setEntries(normalize(updated.entries));
+      }
       return user;
     } catch (error) {
       // Only a 401 means we are signed out; a network hiccup should keep the
@@ -211,20 +223,14 @@ export function UserProvider({ children }) {
         ? current[mediaType].filter((entry) => entry.slug !== slug)
         : [{ slug, status: 'watching', note: '', rating: null, progress: null, added: null }, ...current[mediaType]],
     }));
-    mirrorToLocalStorage({
-      ...entries,
-      [mediaType]: has
-        ? entries[mediaType].filter((entry) => entry.slug !== slug)
-        : [{ slug, status: 'watching', note: '', rating: null, progress: null, added: null }, ...entries[mediaType]],
-    });
     try {
       const updated = has ? await userApi.removeEntry(mediaType, slug) : await userApi.addEntry(mediaType, slug);
       const normalized = normalize(updated);
       setEntries(normalized);
-      return { saved: !has };
+      return { saved: !has, ok: true };
     } catch {
       await refresh(); // resync on failure
-      return { saved: !has };
+      return { saved: !has, ok: false };
     }
   }, [me, entries, refresh]);
 
@@ -296,7 +302,6 @@ export function UserProvider({ children }) {
 
   const logout = useCallback(async () => {
     try { await userApi.logout(); } catch { /* ignore */ }
-    // keep the guest localStorage lists (they are the merged mirror, statuses included)
     setMe(null);
     setEntries({ anime: readGuestEntries('anime'), manga: readGuestEntries('manga') });
   }, []);
