@@ -37,7 +37,7 @@ export default function MobileShell({ children }) {
   return (
     <>
       <MobileTopBar
-        user={me ? { name: me.username } : null}
+        user={me ? { name: me.username, username: me.username, avatarUrl: me.avatarUrl } : null}
         alerts={alerts}
         notifications={notifications}
         onAlerts={() => setAlertsOpen(true)}

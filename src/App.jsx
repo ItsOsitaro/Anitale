@@ -31,6 +31,7 @@ import {
 } from './sectionData.js';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import NotificationsSheet from '@/components/NotificationsSheet';
+import AccountMenu from '@/components/AccountMenu.jsx';
 import { useNotifications } from '@/hooks/use-notifications';
 import { useAiringAlerts } from '@/hooks/use-airing-alerts';
 import CommunitySection from '@/components/CommunitySection';
@@ -125,6 +126,7 @@ function HeaderBell() {
 function SiteHeader() {
   const navigate = useNavigate();
   const { lang, setLang, t } = useSiteLang();
+  const accountUser = useUser();
   const [search, setSearch] = useState('');
   const [searchMessage, setSearchMessage] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -242,6 +244,7 @@ function SiteHeader() {
           </Button>
           <DayNightToggle variant="header" />
           <HeaderBell />
+          {accountUser.me && <AccountMenu user={accountUser} />}
           <form
             className="search-box"
             onSubmit={handleSearch}
@@ -493,11 +496,6 @@ function UserPanel() {
             <div className="stat"><strong><NumberTicker value={counts.watching} /></strong><span>{t('statWatching')}</span></div>
             <div className="stat"><strong><NumberTicker value={counts.completed} /></strong><span>{t('statCompleted')}</span></div>
             <div className="stat"><strong><NumberTicker value={counts.planned} /></strong><span>{t('statPlan')}</span></div>
-          </div>
-          <div className="user-links">
-            <Link to="/dashboard">{t('dashTitle')}</Link>
-            <Link to="/suggestions">{t('sugMine')}</Link>
-            <button type="button" onClick={user.logout}>{t('dashLogout')}</button>
           </div>
         </>
       )}
