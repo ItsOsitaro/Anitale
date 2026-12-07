@@ -778,32 +778,31 @@ export function UserPublicProfile() {
       <FollowListSheet username={profile.username} kind={followSheet} onClose={() => setFollowSheet(null)} />
       <section className="profile-banner" style={{ '--bloom': profile.bloom ?? 12 }}>
         {isOwner && <Link className="own-chip" to="/dashboard">{t('ownProfile')}</Link>}
-        <div className="profile-id">
+        <div className="profile-banner__identity">
           <Avatar name={profile.username} bloom={profile.bloom} size="lg" />
           <div className="profile-id-copy">
             <h1>{profile.username}</h1>
-            <p>
-              <time dateTime={profile.joinedAt}>{t('dashJoined', { date: new Date(profile.joinedAt).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB') })}</time>
-            </p>
-            <p className="profile-follow-counts">
+            <p className="profile-id-copy__joined"><time dateTime={profile.joinedAt}>{t('dashJoined', { date: new Date(profile.joinedAt).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB') })}</time></p>
+            <div className="profile-follow-counts">
               <button type="button" onClick={() => setFollowSheet('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
               <button type="button" onClick={() => setFollowSheet('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
-            </p>
-            {!isOwner && <TasteMatch similarity={data.similarity} />}
-            {!isOwner && <Together username={profile.username} />}
+            </div>
+          </div>
+          <div className="profile-banner__actions">
+            <FollowButton
+              profile={{ ...profile, isFollowing: followCounts.isFollowing }}
+              onChange={(followTotal, nextFlag) => {
+                setFollowCountsState({ followers: followTotal, following: followCounts.following, isFollowing: nextFlag });
+              }}
+            />
+            {isOwner && <Button type="button" variant="outline" size="sm" onClick={openCard}>{t('cardMyStats')}</Button>}
             {!isOwner && <ReportButton kind="user" refId={profile.username} ownerName={profile.username} />}
           </div>
-          <FollowButton
-            profile={{ ...profile, isFollowing: followCounts.isFollowing }}
-            onChange={(followTotal, nextFlag) => {
-              setFollowCountsState({ followers: followTotal, following: followCounts.following, isFollowing: nextFlag });
-            }}
-          />
-          {isOwner && <Button type="button" variant="outline" size="sm" onClick={openCard}>{t('cardMyStats')}</Button>}
         </div>
+        {!isOwner && <div className="profile-banner__social"><TasteMatch similarity={data.similarity} /><Together username={profile.username} /></div>}
       </section>
 
-      <div className="dash-stats" role="list">
+      <div className="dash-stats profile-stats" role="list">
         <div className="stamp" role="listitem" style={{ '--bloom': profile.bloom ?? 12 }}>
           <strong>{formatNumber(entries.anime.length, lang)}</strong><span>{t('dashAnimeTab')}</span>
         </div>

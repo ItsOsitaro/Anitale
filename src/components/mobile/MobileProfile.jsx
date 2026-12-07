@@ -66,6 +66,7 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
           <span className="mprofile__avatar" aria-hidden="true">{initialOf(profile.username)}</span>
         </div>
         <h1 className="mprofile__name">{profile.username}</h1>
+        <p className="mprofile__joined"><time dateTime={profile.joinedAt}>{t('dashJoined', { date: joined })}</time></p>
         <p className="mprofile__follow-counts">
           <button type="button" onClick={() => onOpenFollows('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
           <button type="button" onClick={() => onOpenFollows('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
@@ -81,13 +82,13 @@ export default function MobileProfile({ onOpenFollows, followSheet, profile, ent
         ) : followButton}
       </header>
 
-      <div className="mdash__stats" role="list">
+      <div className="mdash__stats mprofile__stats" role="list">
         <div role="listitem"><strong>{formatNumber(entries.anime.length, lang)}</strong><span>{t('dashAnimeTab')}</span></div>
         <div role="listitem"><strong>{formatNumber(entries.manga.length, lang)}</strong><span>{t('dashMangaTab')}</span></div>
         <div role="listitem"><strong dir="ltr">{avg}</strong><span>{t('dashAvgRating')}</span></div>
       </div>
 
-      <div className="mobile-tabs mprofile__tabs" role="tablist" aria-label={profile.username}>
+      <div className="mobile-tabs mprofile__tabs" role="tablist" aria-label={t('profileSections')}>
         {TABS.map((id) => (
           <button
             key={id}

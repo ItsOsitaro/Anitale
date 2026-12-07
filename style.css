@@ -5597,15 +5597,40 @@ body[data-theme='dark'] .filler-kind-pill.is-recap { color: oklch(0.8 0.11 270);
 /* Public profile: compact identity header and section navigation. */
 .profile-banner {
   border-radius: 24px;
-  padding: 28px;
+  padding: clamp(24px, 3.2vw, 38px);
+  overflow: hidden;
+  background:
+    radial-gradient(34rem 16rem at 100% -30%, color-mix(in oklch, var(--accent) 78%, transparent), transparent 70%),
+    radial-gradient(30rem 14rem at 0% 115%, color-mix(in oklch, var(--primary) 8%, transparent), transparent 72%),
+    var(--card);
 }
-.profile-id {
+.profile-banner__identity {
+  display: flex;
   align-items: center;
-}
-.profile-id-copy {
-  flex: 1 1 240px;
+  gap: 20px;
   min-width: 0;
 }
+.profile-id-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.profile-id-copy__joined { margin-block: 6px 0; color: var(--muted-foreground); font-size: 0.88rem; }
+.profile-banner .profile-follow-counts { margin-block-start: 12px; }
+.profile-banner .profile-follow-counts button {
+  min-height: 38px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in oklch, var(--border) 78%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklch, var(--card) 75%, transparent);
+}
+.profile-banner__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.profile-banner__social { display: flex; flex-wrap: wrap; align-items: start; gap: 10px 20px; margin-block-start: 22px; padding-block-start: 16px; border-block-start: 1px solid color-mix(in oklch, var(--border) 72%, transparent); }
+.profile-banner__social:empty { display: none; }
+.profile-banner__social .taste-match { margin: 0; }
+.profile-banner__social .together { margin: 0; }
+.profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-stats .stamp { min-height: 92px; }
+.profile-stats .stamp strong { font-size: clamp(1.45rem, 3vw, 1.9rem); }
 .profile-section-tabs {
   display: flex;
   gap: 4px;
@@ -5615,6 +5640,10 @@ body[data-theme='dark'] .filler-kind-pill.is-recap { color: oklch(0.8 0.11 270);
   border-radius: 16px;
   background: color-mix(in oklch, var(--muted) 55%, var(--card));
   scrollbar-width: thin;
+  position: sticky;
+  inset-block-start: 76px;
+  z-index: 8;
+  backdrop-filter: blur(14px);
 }
 .profile-section-tabs button {
   flex: 1 0 auto;
@@ -5660,4 +5689,13 @@ body[data-theme='dark'] .filler-kind-pill.is-recap { color: oklch(0.8 0.11 270);
   font: inherit;
   font-weight: 750;
   cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .profile-banner__identity { flex-wrap: wrap; }
+  .profile-banner__actions { flex: 1 1 100%; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-section-tabs button { scroll-behavior: auto; }
 }
