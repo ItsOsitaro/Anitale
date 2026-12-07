@@ -45,7 +45,7 @@ import { activateVpn, applyVpn, deleteVpnProfile, testVpn, turnOffVpn, vpnStatus
 import { getAutoImportState, runAutoImport, setAutoImportEnabled } from './auto-import.js';
 import { ANIME_FILTERS, ANIME_SORTS, registerAdminExtras } from './admin-extras.js';
 import { importAllState, startImportAll, stopImportAll } from './import-all.js';
-import { isSpaPath, registerSeoRoutes } from './seo.js';
+import { registerSeoRoutes } from './seo.js';
 import { registerExtrasRoutes } from './extras.js';
 import { registerPeopleRoutes } from './people.js';
 import { registerTopCharactersRoutes } from './topchars.js';
