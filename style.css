@@ -5746,3 +5746,27 @@ body[data-theme='dark'] .filler-kind-pill.is-recap { color: oklch(0.8 0.11 270);
 @media (prefers-reduced-motion: reduce) {
   .profile-section-tabs button { scroll-behavior: auto; }
 }
+.profile-sidebar__links button[aria-current="page"] { background: var(--secondary); color: var(--secondary-foreground); font-weight: 800; }
+.profile-mal-stats,
+.profile-mal-updates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.profile-mal-stats.is-single,
+.profile-mal-updates.is-single { grid-template-columns: minmax(0, 1fr); }
+.profile-mal-stats > *,
+.profile-mal-updates > * { min-width: 0; }
+.profile-mal-activity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.profile-mal-activity > * { min-width: 0; }
+.pi-stat-total { margin: -4px 0 12px; color: var(--muted-foreground); font-size: .85rem; }
+.profile-mal-media-tabs,
+.profile-status-tabs { display: flex; gap: 7px; overflow-x: auto; padding-block: 4px; scrollbar-width: thin; }
+.profile-mal-media-tabs button,
+.profile-status-tabs button { flex: 0 0 auto; min-height: 40px; padding-inline: 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--foreground); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.profile-mal-media-tabs button[aria-pressed="true"],
+.profile-status-tabs button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.profile-list-search { display: grid; gap: 6px; margin-block: 12px; color: var(--muted-foreground); font-size: .85rem; font-weight: 700; }
+.profile-list-search input { width: 100%; min-height: 44px; padding-inline: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font: inherit; }
+.profile-mal-stats .pi-block,
+.profile-mal-updates .pi-block,
+.profile-mal-activity .pi-block { height: 100%; }
+@media (max-width: 980px) {
+  .profile-mal-stats, .profile-mal-updates, .profile-mal-activity { grid-template-columns: minmax(0, 1fr); }
+}

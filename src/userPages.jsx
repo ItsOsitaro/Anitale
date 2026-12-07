@@ -1,7 +1,6 @@
 import EntryDetails from '@/components/EntryDetails';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSiteLang } from './i18n.js';
@@ -16,21 +15,13 @@ import MobileListPage from '@/components/mobile/MobileListPage';
 import MobileProfile from '@/components/mobile/MobileProfile';
 import { coverUrl } from '@/lib/cover';
 import { isEmail } from './accountPages.jsx';
-import ShareCardDialog from '@/components/ShareCardDialog';
 import EntryTable from '@/components/EntryTable';
-import Achievements from '@/components/Achievements';
-import { profileCardData } from '@/lib/share-card';
 import { formatNumber, formatScore } from '@/lib/digits.js';
-import { genreLabel } from '@/lib/genre-kinds';
 import { ProfileFavorites } from '@/components/Favorites';
-import { ProfileStacks } from '@/stacksPages.jsx';
-import TasteMatch from '@/components/TasteMatch';
-import Together from '@/components/Together';
-import ReportButton from '@/components/ReportButton';
 import ProfileTabs from '@/components/ProfileTabs';
 import AboutEditor from '@/components/AboutEditor';
 import { AboutRich } from '@/lib/safe-markup.jsx';
-import { FavoriteGenres, ProfileReviews, RecentActivity, StatusBreakdown, TopRated } from '@/components/ProfileInsights';
+import { ProfileReviews, RecentActivity, StatusBreakdown } from '@/components/ProfileInsights';
 import AiringAlertList from '@/components/AiringAlertList';
 import { useAiringAlerts } from '@/hooks/use-airing-alerts';
 
@@ -305,7 +296,6 @@ function AiringToday() {
 export function UserDashboard() {
   const { lang, t } = useSiteLang();
   const isMobile = useIsMobile();
-  const user = useUser();
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
   useEnsureTitles('anime', user.entries.anime.map((entry) => entry.slug));
   useEnsureTitles('manga', user.entries.manga.map((entry) => entry.slug));
@@ -637,47 +627,11 @@ export function FriendsFeed({ items }) {
   );
 }
 
-export function FollowButton({ profile, onChange }) {
-  const { t } = useSiteLang();
-  const user = useUser();
-  const [busy, setBusy] = useState(false);
-  const isSelf = user.me && user.me.username.toLowerCase() === profile.username.toLowerCase();
-  if (!user.me || isSelf) return null;
-  const follow = async () => {
-    setBusy(true);
-    try {
-      if (profile.isFollowing) {
-        const next = await userApi.unfollow(profile.username);
-        onChange(next.followers, false);
-      } else {
-        const next = await userApi.follow(profile.username);
-        onChange(next.followers, true);
-      }
-    } catch { /* surfaced via state */ } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Button
-      type="button"
-      size="sm"
-      variant={profile.isFollowing ? 'outline' : 'default'}
-      className="follow-button"
-      disabled={busy}
-      aria-pressed={Boolean(profile.isFollowing)}
-      onClick={follow}
-    >
-      {profile.isFollowing ? t('followingAction') : t('followAction')}
-    </Button>
-  );
-}
-
 export function UserPublicProfile() {
   const { lang, t } = useSiteLang();
   const isMobile = useIsMobile();
   const { username = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const user = useUser();
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
   const [data, setData] = useState(null);
   const [listPage, setListPage] = useState({ mediaType: '', entries: [], total: 0, loading: false, failed: false });
@@ -686,18 +640,12 @@ export function UserPublicProfile() {
   const [listTab, setListTab] = useState('anime');
   const [listQuery, setListQuery] = useState('');
   const [listStatus, setListStatus] = useState('');
-  const [listSort, setListSort] = useState('recent');
-  const [listView, setListView] = useState('grid');
+  const listSort = 'recent';
   const [listReload, setListReload] = useState(0);
   const listRequestKey = `${username}:${listTab}:${listStatus}:${listSort}:${listQuery}`;
   const [followSheet, setFollowSheet] = useState(null); // 'followers' | 'following' | null
-  const [card, setCard] = useState(null);
-  const [profileMoreOpen, setProfileMoreOpen] = useState(false);
-  // Follow-graph state: null until the profile loads, then a local override
-  // { followers, following, isFollowing } after a follow/unfollow action.
-  const [followCountsState, setFollowCountsState] = useState(null);
   const requestedTab = searchParams.get('tab');
-  const profileTab = ['overview', 'list', 'activity', 'about'].includes(requestedTab) ? requestedTab : 'overview';
+  const profileTab = ['overview', 'list', 'activity', 'favorites', 'reviews', 'about'].includes(requestedTab) ? requestedTab : 'overview';
   const ProfileMain = isMobile ? 'div' : 'main';
   const onProfileTabChange = (next) => {
     const updated = new URLSearchParams(searchParams);
@@ -785,17 +733,13 @@ export function UserPublicProfile() {
 
   const { user: profile } = data;
   const insights = data.summary;
-  const isOwner = user.me && user.me.username.toLowerCase() === profile.username.toLowerCase();
   const listEntries = listPage.mediaType === listTab ? listPage.entries : [];
-  const followCounts = followCountsState ?? { followers: data.followers ?? 0, following: data.following ?? 0, isFollowing: Boolean(data.isFollowing) };
-  const openCard = () => setCard(profileCardData({ profile, insights, lang, t, formatNumber, formatScore, genreLabel, coverUrl }));
-  const cardDialog = card && <ShareCardDialog kind="profile" data={card} fileName={`anitale-${profile.username}`} onClose={() => setCard(null)} />;
+  const followCounts = { followers: data.followers ?? 0, following: data.following ?? 0 };
 
   if (isMobile) {
     return (
       <>
       <MobileProfile
-        onShareCard={isOwner ? openCard : null}
         onOpenFollows={setFollowSheet}
         followSheet={followSheet}
         profile={profile}
@@ -806,15 +750,9 @@ export function UserPublicProfile() {
         listFailed={listPage.failed}
         listQuery={listQuery}
         listStatus={listStatus}
-        listSort={listSort}
-        listView={listView}
         insights={insights}
-        moreOpen={profileMoreOpen}
-        onMoreToggle={setProfileMoreOpen}
         onListQueryChange={(value) => { setListQuery(value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}
         onListStatusChange={(value) => { setListStatus(value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}
-        onListSortChange={(value) => { setListSort(value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}
-        onListViewChange={setListView}
         onListMediaChange={(value) => { setListTab(value); setListPage({ mediaType: value, entries: [], total: 0, loading: false, failed: false }); }}
         onListLoadMore={loadMoreList}
         onListRetry={retryList}
@@ -823,21 +761,10 @@ export function UserPublicProfile() {
         followCounts={followCounts}
         reviews={data.reviews || []}
         favorites={data.favorites}
-        hidden={isOwner ? null : data.hidden}
-        similarity={isOwner ? null : data.similarity}
-        isOwner={Boolean(isOwner)}
+        hidden={data.hidden}
         profileTab={profileTab}
         onProfileTabChange={onProfileTabChange}
-        followButton={(
-          <FollowButton
-            profile={{ ...profile, isFollowing: followCounts.isFollowing }}
-            onChange={(followTotal, nextFlag) => {
-              setFollowCountsState({ followers: followTotal, following: followCounts.following, isFollowing: nextFlag });
-            }}
-          />
-        )}
       />
-      {cardDialog}
       </>
     );
   }
@@ -848,7 +775,6 @@ export function UserPublicProfile() {
       <div className="profile-layout">
       <aside className="profile-sidebar" aria-label={t('profileOf', { username: profile.username })}>
       <section className="profile-banner" style={{ '--bloom': profile.bloom ?? 12 }}>
-        {isOwner && <Link className="own-chip" to="/dashboard">{t('profileEdit')}</Link>}
         <div className="profile-banner__identity">
           <Avatar name={profile.username} bloom={profile.bloom} size="lg" />
           <div className="profile-id-copy">
@@ -859,24 +785,13 @@ export function UserPublicProfile() {
               <button type="button" disabled={!followCounts.following} onClick={() => setFollowSheet('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
             </div>
           </div>
-          <div className="profile-banner__actions">
-            <FollowButton
-              profile={{ ...profile, isFollowing: followCounts.isFollowing }}
-              onChange={(followTotal, nextFlag) => {
-                setFollowCountsState({ followers: followTotal, following: followCounts.following, isFollowing: nextFlag });
-              }}
-            />
-            {isOwner && <Button type="button" variant="outline" size="sm" onClick={openCard}>{t('cardMyStats')}</Button>}
-            {!isOwner && <ReportButton kind="user" refId={profile.username} ownerName={profile.username} />}
-          </div>
         </div>
-        {!isOwner && <div className="profile-banner__social"><TasteMatch similarity={data.similarity} /><Together username={profile.username} /></div>}
       </section>
 
       <section className="profile-sidebar__links panel" aria-label={t('profileSections')}>
-        <button type="button" onClick={() => onProfileTabChange('list')}>{t('profileLists')}</button>
-        <button type="button" onClick={() => onProfileTabChange('activity')}>{t('dbTabActivity')}</button>
-        <button type="button" onClick={() => onProfileTabChange('about')}>{t('dbTabAbout')}</button>
+        {[[ 'overview', 'profileOverview' ], [ 'list', 'profileLists' ], [ 'activity', 'dbTabActivity' ], [ 'favorites', 'favoritesLabel' ], [ 'reviews', 'reviewsTitle' ], [ 'about', 'dbTabAbout' ]].map(([tab, key]) => (
+          <button key={tab} type="button" aria-current={profileTab === tab ? 'page' : undefined} onClick={() => onProfileTabChange(tab)}>{t(key)}</button>
+        ))}
       </section>
       </aside>
 
@@ -899,36 +814,40 @@ export function UserPublicProfile() {
 
       {profileTab === 'overview' && (
         <section className="profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
-          {!isOwner && (data.hidden?.anime || data.hidden?.manga) && (
+          {(data.hidden?.anime || data.hidden?.manga) && (
             <p className="profile-private panel" role="note">
               {t(data.hidden.anime && data.hidden.manga ? 'privateListBoth' : data.hidden.anime ? 'privateListAnime' : 'privateListManga')}
             </p>
           )}
+          <div className={`profile-mal-stats${(!insights.mediaStats?.anime?.total || data.hidden?.anime) || (!insights.mediaStats?.manga?.total || data.hidden?.manga) ? ' is-single' : ''}`}>
+            {!data.hidden?.anime && <StatusBreakdown insights={insights} mediaType="anime" />}
+            {!data.hidden?.manga && <StatusBreakdown insights={insights} mediaType="manga" />}
+          </div>
+          <div className={`profile-mal-updates${(!insights.recentByMedia?.anime?.length || data.hidden?.anime) || (!insights.recentByMedia?.manga?.length || data.hidden?.manga) ? ' is-single' : ''}`}>
+            {!data.hidden?.anime && <RecentActivity insights={insights} mediaType="anime" />}
+            {!data.hidden?.manga && <RecentActivity insights={insights} mediaType="manga" />}
+          </div>
+          {data.favorites && <div className="profile-mal-favorites"><ProfileFavorites favorites={data.favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} /></div>}
+        </section>
+      )}
+
+      {profileTab === 'favorites' && (
+        <section className="profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
           <ProfileFavorites favorites={data.favorites} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
-          <RecentActivity insights={insights} />
-          {insights.total > 0 && (
-            <div className="pi-grid">
-              <div className="pi-col">
-                <StatusBreakdown insights={insights} />
-                <FavoriteGenres insights={insights} />
-              </div>
-              <div className="pi-col">
-                <TopRated insights={insights} />
-              </div>
-            </div>
-          )}
-          <details className="profile-secondary panel" onToggle={(event) => setProfileMoreOpen(event.currentTarget.open)}>
-            <summary>{t('profileMoreSections')}</summary>
-            {profileMoreOpen && <><ProfileStacks username={profile.username} /><Achievements insights={insights} reviews={data.reviews || []} /></>}
-          </details>
         </section>
       )}
 
       {profileTab === 'activity' && (
-        <div className="pi-grid profile-activity-grid profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
-          <div className="pi-col"><RecentActivity insights={insights} /></div>
-          <div className="pi-col"><ProfileReviews reviews={data.reviews} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} /></div>
-        </div>
+        <section className="profile-tab-panel profile-mal-activity" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
+          {!data.hidden?.anime && <RecentActivity insights={insights} mediaType="anime" />}
+          {!data.hidden?.manga && <RecentActivity insights={insights} mediaType="manga" />}
+        </section>
+      )}
+
+      {profileTab === 'reviews' && (
+        <section className="profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
+          <ProfileReviews reviews={data.reviews} animeBySlug={animeBySlug} mangaBySlug={mangaBySlug} />
+        </section>
       )}
 
       {profileTab === 'about' && (
@@ -942,7 +861,7 @@ export function UserPublicProfile() {
 
       {profileTab === 'list' && (
         <section className="profile-tab-panel" id="profile-panel-active" role="tabpanel" aria-labelledby={`profile-tab-${profileTab}`} tabIndex={0}>
-          {!isOwner && (data.hidden?.anime || data.hidden?.manga) && (
+          {(data.hidden?.anime || data.hidden?.manga) && (
             <p className="profile-private panel" role="note">
               {t(data.hidden.anime && data.hidden.manga ? 'privateListBoth' : data.hidden.anime ? 'privateListAnime' : 'privateListManga')}
             </p>
@@ -957,28 +876,14 @@ export function UserPublicProfile() {
               <span>{t('profileSearch')}</span>
               <input type="search" value={listQuery} onChange={(event) => { setListQuery(event.target.value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }} />
             </label>
-            <label><span>{t('profileStatusFilter')}</span><select value={listStatus} onChange={(event) => { setListStatus(event.target.value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}><option value="">{t('profileStatusAll')}</option>{['watching', 'completed', 'on_hold', 'dropped', 'planned'].map((status) => <option key={status} value={status}>{t(`status_${status}`)}</option>)}</select></label>
-            <label><span>{t('profileSort')}</span><select value={listSort} onChange={(event) => { setListSort(event.target.value); setListPage((current) => ({ ...current, entries: [], total: 0, failed: false })); }}><option value="recent">{t('profileSortRecent')}</option><option value="title">{t('profileSortTitle')}</option><option value="rating">{t('profileSortRating')}</option></select></label>
           </div>
-          <div className="profile-list-actions">
-            <div className="profile-list-view" role="group" aria-label={t('profileViewMode')}>
-              <button type="button" aria-pressed={listView === 'grid'} onClick={() => setListView('grid')}><LayoutGrid aria-hidden="true" />{t('profileViewGrid')}</button>
-              <button type="button" aria-pressed={listView === 'rows'} onClick={() => setListView('rows')}><List aria-hidden="true" />{t('profileViewRows')}</button>
-            </div>
-            <p className="profile-results" aria-live="polite">{t('profileResults', { shown: formatNumber(listEntries.length, lang), total: formatNumber(listPage.total, lang) })}</p>
+          <div className="profile-status-tabs" role="group" aria-label={t('profileStatusFilter')}>
+            {['', 'watching', 'completed', 'on_hold', 'planned', 'dropped'].map((status) => <button key={status || 'all'} type="button" aria-pressed={listStatus === status} onClick={() => { setListStatus(status); setListPage((current) => ({ ...current, entries: [], failed: false })); }}>{status ? t(`status_${status}`) : t('profileStatusAll')}</button>)}
           </div>
           {listPage.loading && listEntries.length === 0 ? <p className="profile-list-feedback" role="status">{t('profileListLoading')}</p> : null}
           {listPage.failed && <p className="profile-list-feedback" role="alert">{t('profileListRetry')} <button type="button" onClick={retryList}>{t('profileRetry')}</button></p>}
-          {!listPage.loading && !listPage.failed && listPage.total === 0 ? <div className="empty-list"><p>{listQuery || listStatus ? t('dashFilterNoMatch') : t('dbListEmpty')}</p>{(listQuery || listStatus || listSort !== 'recent') && <button type="button" className="profile-clear-filters" onClick={() => { setListQuery(''); setListStatus(''); setListSort('recent'); }}>{t('dashClearFilters')}</button>}</div> : null}
-          {listEntries.length > 0 && listView === 'grid' && (
-            <div className="entry-grid">
-              {listEntries.map((entry) => {
-                const item = (listTab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
-                return <EntryCard key={entry.slug} entry={entry} item={item} mediaType={listTab} t={t} ariaLabel={item?.title} />;
-              })}
-            </div>
-          )}
-          {listEntries.length > 0 && listView === 'rows' && <ul className="profile-entry-rows">
+          {!listPage.loading && !listPage.failed && listPage.total === 0 ? <div className="empty-list"><p>{listQuery || listStatus ? t('dashFilterNoMatch') : t('dbListEmpty')}</p>{(listQuery || listStatus) && <button type="button" className="profile-clear-filters" onClick={() => { setListQuery(''); setListStatus(''); }}>{t('dashClearFilters')}</button>}</div> : null}
+          {listEntries.length > 0 && <ul className="profile-entry-rows">
             {listEntries.map((entry) => {
               const item = (listTab === 'anime' ? animeBySlug : mangaBySlug).get(entry.slug);
               return <li key={entry.slug}><Link className="lib-row" to={item ? mediaHref(item, listTab) : '#'}>
@@ -996,7 +901,6 @@ export function UserPublicProfile() {
           </section>
         </section>
       )}
-      {cardDialog}
       </div>
       </div>
     </main>

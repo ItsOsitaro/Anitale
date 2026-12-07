@@ -5,6 +5,8 @@ const SECTIONS = [
   ['overview', 'profileOverview'],
   ['list', 'dbTabList'],
   ['activity', 'dbTabActivity'],
+  ['favorites', 'favoritesLabel'],
+  ['reviews', 'reviewsTitle'],
   ['about', 'dbTabAbout'],
 ];
 

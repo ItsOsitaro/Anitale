@@ -3067,3 +3067,21 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-rank-row:active { transform: none; }
 }
+.mprofile__identity { display: flex; align-items: center; gap: 14px; padding: 18px; }
+.mprofile__identity-copy { min-width: 0; }
+.mprofile__identity .mprofile__avatar { flex: 0 0 64px; width: 64px; height: 64px; }
+.mprofile__name { margin: 0; overflow-wrap: anywhere; font-size: clamp(1.25rem, 5vw, 1.7rem); }
+.mprofile__joined { margin: 4px 0 0; color: var(--muted-foreground); font-size: 12px; }
+.mprofile__follow-counts { display: flex; flex-wrap: wrap; gap: 7px; margin-block-start: 10px; }
+.mprofile__follow-counts button { min-height: 36px !important; padding: 5px 10px !important; border: 1px solid var(--border) !important; border-radius: 999px; background: var(--card); color: var(--foreground); font: inherit; font-size: 12px; }
+.mprofile__follow-counts strong { font-variant-numeric: tabular-nums; }
+.mprofile__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mprofile__stats > div { min-width: 0; }
+.mprofile__panel { display: grid; gap: 14px; }
+.mprofile__panel .pi-block { min-width: 0; }
+.mprofile__panel .pi-bar { min-width: 0; }
+.profile-mal-media-tabs,
+.profile-status-tabs { max-width: 100%; }
+.profile-status-tabs { margin-block: 4px 12px; }
+.profile-entry-rows { margin-block: 10px; }
+.profile-entry-rows .lib-row { min-height: 82px; }

@@ -49,6 +49,17 @@ export const buildProfileSnapshot = (entries) => {
     item: (mediaType === 'manga' ? mangaItems : animeItems).get(entry.slug) || null,
   })));
   const statusCounts = Object.fromEntries(STATUS_ORDER.map((status) => [status, 0]));
+  const mediaStats = Object.fromEntries(['anime', 'manga'].map((mediaType) => [mediaType, {
+    total: 0,
+    statusCounts: Object.fromEntries(STATUS_ORDER.map((status) => [status, 0])),
+    ratingCount: 0,
+    ratingTotal: 0,
+    average: null,
+    progress: 0,
+    rewatched: 0,
+    daysWatched: 0,
+    daysApprox: false,
+  }]));
   const genreCounts = new Map();
   let episodes = 0;
   let chapters = 0;
@@ -56,6 +67,15 @@ export const buildProfileSnapshot = (entries) => {
   let skippedTitles = 0;
   for (const { entry, mediaType, item } of all) {
     const status = entry.status in statusCounts ? entry.status : 'watching';
+    const scopedStats = mediaStats[mediaType];
+    scopedStats.total += 1;
+    scopedStats.statusCounts[status] += 1;
+    if (entry.rating != null) {
+      scopedStats.ratingCount += 1;
+      scopedStats.ratingTotal += entry.rating;
+    }
+    scopedStats.progress += entry.progress || 0;
+    if (mediaType === 'anime') scopedStats.rewatched += entry.rewatch || 0;
     statusCounts[status] += 1;
     if (entry.progress) {
       if (mediaType === 'manga') chapters += entry.progress;
@@ -68,6 +88,8 @@ export const buildProfileSnapshot = (entries) => {
       const duration = episodeMinutes(item);
       if (episodeCount && duration) minutes += episodeCount * duration;
       else if (episodeCount) skippedTitles += 1;
+      if (episodeCount && duration) scopedStats.daysWatched += (episodeCount * duration) / 1440;
+      else if (episodeCount) scopedStats.daysApprox = true;
     }
     if (status !== 'dropped') for (const genre of item?.genres || []) genreCounts.set(genre, (genreCounts.get(genre) || 0) + 1);
   }
@@ -85,6 +107,10 @@ export const buildProfileSnapshot = (entries) => {
   const recent = [...all]
     .sort((a, b) => String(b.entry.updated || b.entry.added || '').localeCompare(String(a.entry.updated || a.entry.added || '')))
     .map(safeRow);
+  for (const stats of Object.values(mediaStats)) {
+    stats.average = stats.ratingCount ? stats.ratingTotal / stats.ratingCount : null;
+    delete stats.ratingTotal;
+  }
   const topGenres = [...genreCounts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, 6)
@@ -96,6 +122,7 @@ export const buildProfileSnapshot = (entries) => {
     ratingCount: rated.length,
     average,
     statusCounts,
+    mediaStats,
     episodes,
     chapters,
     daysWatched: minutes / 1440,
@@ -103,6 +130,10 @@ export const buildProfileSnapshot = (entries) => {
     topGenres,
     topRated,
     recent: recent.slice(0, 6),
+    recentByMedia: {
+      anime: recent.filter((row) => row.mediaType === 'anime').slice(0, 5),
+      manga: recent.filter((row) => row.mediaType === 'manga').slice(0, 5),
+    },
     activity: recent.slice(0, 30),
     achievementCounts: {
       completed: statusCounts.completed,

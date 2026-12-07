@@ -5,6 +5,7 @@ import { useSiteLang } from '@/i18n';
 import { STATUS_ORDER } from '@/lib/profile-insights';
 import { coverUrl } from '@/lib/cover';
 import { genreLabel } from '@/lib/genre-kinds';
+import { formatNumber } from '@/lib/digits.js';
 
 const statusLabel = (t, status, mediaType) => (status === 'watching' && mediaType === 'manga' ? t('status_reading') : t(`status_${status}`));
 
@@ -24,32 +25,38 @@ function TitleLink({ item, mediaType, slug, className, children }) {
 }
 
 // Where the user's titles stand: a segmented bar, the numbers behind it, and the pages/episodes counted so far.
-export function StatusBreakdown({ insights }) {
-  const { t } = useSiteLang();
-  if (insights.total === 0) return null;
-  const shown = STATUS_ORDER.filter((status) => insights.statusCounts[status] > 0);
+export function StatusBreakdown({ insights, mediaType }) {
+  const { t, lang } = useSiteLang();
+  const stats = mediaType ? insights.mediaStats?.[mediaType] : insights;
+  if (!stats || stats.total === 0) return null;
+  const shown = STATUS_ORDER.filter((status) => stats.statusCounts[status] > 0);
+  const heading = mediaType === 'anime' ? 'profileAnimeStats' : mediaType === 'manga' ? 'profileMangaStats' : 'piStatusHead';
   return (
-    <section className="pi-block" aria-labelledby="piStatusHead">
-      <h2 id="piStatusHead" className="pi-head">{t('piStatusHead')}</h2>
-      <div className="pi-bar" role="img" aria-label={shown.map((s) => `${t(`status_${s}`)}: ${insights.statusCounts[s]}`).join('، ')}>
+    <section className="pi-block" aria-labelledby={`piStatusHead-${mediaType || 'all'}`}>
+      <h2 id={`piStatusHead-${mediaType || 'all'}`} className="pi-head">{t(heading)}</h2>
+      <p className="pi-stat-total">{t(mediaType === 'anime' ? 'dashAnimeTab' : mediaType === 'manga' ? 'dashMangaTab' : 'profileLists')}: <strong>{formatNumber(stats.total, lang)}</strong>{stats.average != null && <> · {t('dashAvgRating')}: <strong>{formatNumber(stats.average.toFixed(2), lang)}</strong></>}</p>
+      <div className="pi-bar" role="img" aria-label={shown.map((s) => `${statusLabel(t, s, mediaType)}: ${formatNumber(stats.statusCounts[s], lang)}`).join('، ')}>
         {shown.map((status) => (
-          <span key={status} className={`pi-bar__seg status-${status}`} style={{ flexGrow: insights.statusCounts[status] }} />
+          <span key={status} className={`pi-bar__seg status-${status}`} style={{ flexGrow: stats.statusCounts[status] }} />
         ))}
       </div>
       <ul className="pi-legend">
         {shown.map((status) => (
-          <li key={status}><span className={`pi-dot status-${status}`} aria-hidden="true" />{t(`status_${status}`)} <strong dir="ltr">{insights.statusCounts[status]}</strong></li>
+          <li key={status}><span className={`pi-dot status-${status}`} aria-hidden="true" />{statusLabel(t, status, mediaType)} <strong>{formatNumber(stats.statusCounts[status], lang)}</strong></li>
         ))}
       </ul>
-      {(insights.episodes > 0 || insights.chapters > 0 || insights.daysWatched > 0) && (
+      {(mediaType === 'anime' && (stats.progress > 0 || stats.daysWatched > 0 || stats.rewatched > 0) || mediaType === 'manga' && stats.progress > 0 || !mediaType && (stats.episodes > 0 || stats.chapters > 0 || stats.daysWatched > 0)) && (
         <p className="pi-totals">
-          {insights.daysWatched > 0 && (
-            <span title={insights.daysApprox ? t('piDaysApprox') : undefined}>
-              {t('piDays', { n: `${insights.daysApprox ? '≈ ' : ''}${insights.daysWatched >= 10 ? Math.round(insights.daysWatched) : insights.daysWatched.toFixed(1)}` })}
+          {mediaType === 'anime' && stats.daysWatched > 0 && (
+            <span title={stats.daysApprox ? t('piDaysApprox') : undefined}>
+              {t('piDays', { n: `${stats.daysApprox ? '≈ ' : ''}${formatNumber(stats.daysWatched >= 10 ? Math.round(stats.daysWatched) : stats.daysWatched.toFixed(1), lang)}` })}
             </span>
           )}
-          {insights.episodes > 0 && <span>{t('piEpisodes', { n: insights.episodes })}</span>}
-          {insights.chapters > 0 && <span>{t('piChapters', { n: insights.chapters })}</span>}
+          {mediaType === 'anime' && stats.progress > 0 && <span>{t('piEpisodes', { n: formatNumber(stats.progress, lang) })}</span>}
+          {mediaType === 'anime' && stats.rewatched > 0 && <span>{t('detRewatchAnime')}: {formatNumber(stats.rewatched, lang)}</span>}
+          {mediaType === 'manga' && stats.progress > 0 && <span>{t('piChapters', { n: formatNumber(stats.progress, lang) })}</span>}
+          {!mediaType && stats.episodes > 0 && <span>{t('piEpisodes', { n: formatNumber(stats.episodes, lang) })}</span>}
+          {!mediaType && stats.chapters > 0 && <span>{t('piChapters', { n: formatNumber(stats.chapters, lang) })}</span>}
         </p>
       )}
     </section>
@@ -92,22 +99,24 @@ export function TopRated({ insights }) {
   );
 }
 
-export function RecentActivity({ insights }) {
+export function RecentActivity({ insights, mediaType }) {
   const { t, lang } = useSiteLang();
-  if (insights.recent.length === 0) return null;
+  const items = mediaType ? insights.recentByMedia?.[mediaType] || [] : insights.recent || [];
+  if (items.length === 0) return null;
+  const heading = mediaType === 'anime' ? 'profileLastAnimeUpdates' : mediaType === 'manga' ? 'profileLastMangaUpdates' : 'piRecentHead';
   return (
-    <section className="pi-block" aria-labelledby="piRecentHead">
-      <h2 id="piRecentHead" className="pi-head">{t('piRecentHead')}</h2>
+    <section className="pi-block" aria-labelledby={`piRecentHead-${mediaType || 'all'}`}>
+      <h2 id={`piRecentHead-${mediaType || 'all'}`} className="pi-head">{t(heading)}</h2>
       <ul className="pi-recent">
-        {insights.recent.map(({ entry, mediaType, item }) => {
+        {items.map(({ entry, mediaType: entryMediaType, item }) => {
           const date = parseDate(entry.updated || entry.added);
           return (
             <li key={`${mediaType}-${entry.slug}`}>
-              <TitleLink item={item} mediaType={mediaType} slug={entry.slug} className="pi-recent__title">
+              <TitleLink item={item} mediaType={entryMediaType} slug={entry.slug} className="pi-recent__title">
                 {item?.image && <img className="pi-recent__cover" src={coverUrl(item.image, 80)} alt="" loading="lazy" decoding="async" />}
                 <span dir="auto">{item ? displayTitle(item, lang) : entry.slug}</span>
               </TitleLink>
-              <span className={`entry-status status-${entry.status || 'watching'}`}>{statusLabel(t, entry.status || 'watching', mediaType)}</span>
+              <span className={`entry-status status-${entry.status || 'watching'}`}>{statusLabel(t, entry.status || 'watching', entryMediaType)}</span>
               {entry.rating != null && <span className="pi-recent__score" dir="ltr">{entry.rating}/10</span>}
               {date && <time dateTime={date.toISOString()}>{date.toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB', { month: 'short', day: 'numeric' })}</time>}
             </li>
