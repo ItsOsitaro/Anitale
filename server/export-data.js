@@ -20,7 +20,7 @@ const writeJsonAtomic = (target, value) => {
 // handlers and must not turn a saved change into a 500.
 export const exportData = () => {
   try {
-    const dataDir = path.join(ROOT_DIR, 'public', 'data');
+    const dataDir = process.env.ANITALE_EXPORT_DIR || path.join(ROOT_DIR, 'public', 'data');
     fs.mkdirSync(dataDir, { recursive: true });
 
     // Only the core catalog: the file is an offline fallback / seed, and 150k titles would be hundreds of MB.

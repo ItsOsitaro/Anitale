@@ -15,7 +15,7 @@ const timeAgo = (iso, lang) => {
   return formatter.format(-Math.round(seconds / 86400), 'day');
 };
 
-// Server notifications: followers, reviews by people you follow, "helpful" votes, results of your reports and edit
+// Server notifications: friend requests, reviews from friends, "helpful" votes, results of reports and edit
 // suggestions, new titles in genres you like and sequels that started airing. Same-kind events within a day arrive
 // already merged (row.count / row.actors). Shared by the bell sheet and the /notifications page.
 export default function NotificationList({ items, onNavigate }) {
@@ -48,7 +48,8 @@ export default function NotificationList({ items, onNavigate }) {
         return row.suggestion?.status === 'rejected'
           ? t('notifSuggestionRejected', { title, reason: row.suggestion.reason ? ` ${row.suggestion.reason}` : '' })
           : t('notifSuggestionApproved', { title });
-      case 'follow': return row.count > 1 ? t('notifFollowMany', { who }) : t('notifFollow', { name });
+      case 'friend_request': return t('notifFriendRequest', { name });
+      case 'friend_accepted': return t('notifFriendAccepted', { name });
       case 'friend_review': return t('notifReview', { name, title });
       case 'review_helpful': return t('notifReviewHelpful', { who, title });
       case 'rec_helpful': return t('notifRecHelpful', { who, title });
@@ -64,9 +65,10 @@ export default function NotificationList({ items, onNavigate }) {
         const title = item ? displayTitle(item, lang) : row.slug;
         const name = row.actor?.username;
         const profile = name ? `/user/${encodeURIComponent(name)}` : null;
-        const href = row.kind === 'follow' ? profile : (item ? mediaHref(item, row.mediaType) : (row.slug ? `/${row.mediaType}/${row.slug}` : null));
-        const visual = row.kind === 'follow'
-          ? <span className="user-avatar sm" style={{ '--bloom': row.actor?.bloom ?? 12 }} aria-hidden="true">{name?.[0]?.toUpperCase()}</span>
+        const social = ['friend_request', 'friend_accepted', 'friend_review'].includes(row.kind);
+        const href = social ? profile : (item ? mediaHref(item, row.mediaType) : (row.slug ? `/${row.mediaType}/${row.slug}` : null));
+        const visual = social
+          ? row.actor?.avatarUrl ? <img src={row.actor.avatarUrl} alt="" width="40" height="40" className="notif__avatar" loading="lazy" decoding="async" /> : <span className="notif__blank notif__avatar" aria-hidden="true" />
           : item?.image ? <img src={coverUrl(item.image, 120)} alt="" width="40" height="56" loading="lazy" decoding="async" /> : <span className="notif__blank" aria-hidden="true" />;
         const body = (
           <>

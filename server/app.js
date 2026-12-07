@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import { ZodError } from 'zod';
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, COVERS_DIR, ROOT_DIR, TMP_DIR } from './db.js';
+import { db, AVATARS_DIR, COVERS_DIR, ROOT_DIR, TMP_DIR } from './db.js';
 import {
   clearSession, clearUserSession, currentAdmin, currentSiteUser, currentUser, isAuthConfigured, requireAdmin, requireSiteUser,
   sameOriginOnly, setSession, setUserSession, userTokenValid, verifyCredentials, currentSid, recordFailedLogin, revokeAdminSession } from './auth.js';
@@ -14,7 +14,7 @@ import { sendMail, siteUrl, verifyEmailMail, resetPasswordMail } from './mailer.
 import { animeInput, loginInput, mangaAdminPatch, siteAdminUserCreate, siteAdminUserPatch, siteChangePasswordInput, siteEmailChangeInput, siteForgotInput, siteProfileInput, siteRegisterInput, siteRecInput, siteReviewInput, siteResetInput, siteVerifyInput, siteUserEntryInput, malImportInput, WEEKDAYS } from './schemas.js';
 import { foldTitle, parseSynopsis, rowToItem, slugify } from './shape.js';
 import { animeRowsBy, coreAnimeRows, deleteAnime, deleteManga, adminUpdateManga, getMangaByMalId, getMangaBySlug, getByMalId, getBySlug, insertAnime, insertManga, listManga, listMangaCore, mangaItemsBy, mangaRowToItem, updateAnime, updateManga } from './repo.js';
-import { adminDeleteUser, adminAllUsers, adminGetUser, adminGetUserById, adminListUsers, adminRenameUser, adminSetUserPassword, consumeToken, createUser, ownUser, getUserByEmail, issueToken, markEmailVerified, setUserEmail, setUserPassword, tokenIssuedRecently, deleteEntry, followCounts, followUser, friendFeed, friendsOn, getUserByUsername, isFollowing, listEntries, listUserEntryPage, canSeeList, setPrivacy, setAbout, tasteSimilarity, listFollowers, listFollowing, publicUser, setAvatarColor, setBio, unfollowUser, upsertEntry, verifySiteCredentials } from './users.js';
+import { adminDeleteUser, adminAllUsers, adminGetUser, adminGetUserById, adminListUsers, adminRenameUser, adminSetUserPassword, consumeToken, createUser, ownUser, getUserByEmail, issueToken, markEmailVerified, setUserEmail, setUserPassword, tokenIssuedRecently, deleteEntry, friendFeed, friendsOn, getUserByUsername, listEntries, listUserEntryPage, canSeeList, setPrivacy, setAbout, tasteSimilarity, publicUser, setAvatarColor, setBio, setProfileDetails, markUserOnline, setAvatarPath, upsertEntry, verifySiteCredentials } from './users.js';
 import { registerChatBotRoutes } from './chat-bots.js';
 import { registerCalendarRoutes } from './calendar.js';
 import { registerContinueRoutes } from './continue-series.js';
@@ -29,13 +29,14 @@ import { registerHomeCommunityRoute } from './home-community.js';
 import { FAVORITE_KINDS, FAVORITE_LIMIT, addFavorite, favoriteInfo, listFavorites, removeFavorite } from './favorites.js';
 import { addRec, adminDeleteRec, adminListRecs, listRecs, setRecHelpful } from './recs.js';
 import { addReview, reviewLooksSpammy, adminDeleteReview, adminListReviews, communityStats, listReviews, listUserReviews, setHelpful, titleExists } from './reviews.js';
-import { clearNotifications, getPrefs, listNotifications, markNotificationsRead, setPref, notifyFollow, notifyFollowersOfReview } from './notifications.js';
+import { clearNotifications, getPrefs, listNotifications, markNotificationsRead, setPref, notifyFollowersOfReview } from './notifications.js';
 import { isSensitiveItem } from './sensitive.js';
 import { searchCatalog } from './search.js';
 import { recentSeasons, premieredKey } from '../src/lib/landing.js';
 import { exportData } from './export-data.js';
 import { coverUrlFor,  cleanupTemp, MAX_IMAGE_BYTES, promoteTempCover, removeCoversForSlug, saveCoverBuffer, saveTempCover,
 } from './images.js';
+import { detectImageExt } from './images.js';
 import { buildProfileSnapshot } from './profile-snapshot.js';
 import { downloadImage, fetchAnimeFull, fetchMangaFull, tenraiCircuitOpen, mapTenraiMangaToDraft, mapTenraiToDraft, searchAnime, searchManga } from './tenrai.js';
 import { anilistFacetSearch, anilistImport, anilistImportMany, anilistMangaDraft, anilistMangaDraftMany, anilistSearch, anilistUserList } from './anilist.js';
@@ -44,7 +45,7 @@ import { activateVpn, applyVpn, deleteVpnProfile, testVpn, turnOffVpn, vpnStatus
 import { getAutoImportState, runAutoImport, setAutoImportEnabled } from './auto-import.js';
 import { ANIME_FILTERS, ANIME_SORTS, registerAdminExtras } from './admin-extras.js';
 import { importAllState, startImportAll, stopImportAll } from './import-all.js';
-import { registerSeoRoutes } from './seo.js';
+import { isSpaPath, registerSeoRoutes } from './seo.js';
 import { registerExtrasRoutes } from './extras.js';
 import { registerPeopleRoutes } from './people.js';
 import { registerTopCharactersRoutes } from './topchars.js';
@@ -59,6 +60,8 @@ import { registerPageRoutes } from './page-route.js';
 import { recordMissing, registerMissingRoutes } from './missing-titles.js';
 import { coverResizeHandler } from './cover-resize.js';
 import { translateSynopsis, planPersian, draftPersian, inlinePersianEnabled } from './translate.js';
+import { friendshipCounts, friendState, listFriends, registerFriendRoutes } from './friends.js';
+import { registerProfileCommentRoutes } from './profile-comments.js';
 
 const httpError = (status, message, extra = {}) => Object.assign(new Error(message), { status, ...extra });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_IMAGE_BYTES, files: 1 } });
@@ -245,6 +248,7 @@ export const createApp = () => {
     if (!row) return res.json({ user: null });
     // Stale token (password changed meanwhile) counts as logged out here too.
     if (!userTokenValid(row, req)) return res.json({ user: null });
+    markUserOnline(row.id);
     res.json({ user: ownUser(row), entries: listEntries(row.id) });
   });
 
@@ -255,6 +259,15 @@ export const createApp = () => {
     if (input.bio !== undefined) setBio(row.id, input.bio);
     if (input.avatarColor !== undefined) setAvatarColor(row.id, input.avatarColor);
     if (input.about !== undefined) setAbout(row.id, input.about);
+    if (['gender', 'birthday', 'location', 'socialLinks'].some((key) => input[key] !== undefined)) {
+      const current = ownUser(row);
+      setProfileDetails(row.id, {
+        gender: input.gender ?? current.gender,
+        birthday: input.birthday ?? current.birthday,
+        location: input.location ?? current.location,
+        socialLinks: input.socialLinks ?? current.socialLinks,
+      });
+    }
     if (input.privacy) setPrivacy(row.id, input.privacy);
     res.json({ user: ownUser(getUserByUsername(row.username)) });
   });
@@ -417,13 +430,10 @@ export const createApp = () => {
     });
   });
 
-  // Public profile (No personal data beyond username/bio/joined/lists).
-  // Notes stay private; ratings and counts are public. The follow graph and
-  // the viewer-specific isFollowing flag ride along for the same request.
+  // Public profile (No private account data beyond fields the owner chose to publish).
   app.get('/api/users/:username', (req, res) => {
     const row = getUserByUsername(req.params.username);
     if (!row) throw httpError(404, 'User not found');
-    const counts = followCounts(row.id);
     const viewerName = currentSiteUser(req);
     const viewer = viewerName ? getUserByUsername(viewerName) : null;
     // Notes are private (see the feed comment below): strip them the same way
@@ -441,9 +451,15 @@ export const createApp = () => {
       hidden: { anime: !seeAnime, manga: !seeManga },
       reviews: listUserReviews(row.id, 10, viewer?.id ?? null),
       favorites: listFavorites(row.id),
-      followers: counts.followers,
-      following: counts.following,
-      ...(viewer && viewer.id !== row.id ? { isFollowing: isFollowing(viewer.id, row.id) } : {}),
+      profileCounts: {
+        reviews: db.prepare('SELECT COUNT(*) AS n FROM reviews WHERE user_id = ?').get(row.id).n,
+        recommendations: db.prepare('SELECT COUNT(*) AS n FROM recs WHERE user_id = ?').get(row.id).n,
+        stacks: db.prepare('SELECT COUNT(*) AS n FROM stacks WHERE user_id = ? AND is_public = 1').get(row.id).n,
+        comments: db.prepare('SELECT COUNT(*) AS n FROM profile_comments WHERE profile_id = ?').get(row.id).n,
+      },
+      friends: listFriends(row.id, 10),
+      friendCount: friendshipCounts(row.id).friends,
+      ...(viewer && viewer.id !== row.id ? { friendState: friendState(viewer.id, row.id) } : {}),
       ...(viewer && viewer.id !== row.id ? { similarity: tasteSimilarity(viewer.id, row.id) } : {}),
     });
   });
@@ -650,44 +666,8 @@ export const createApp = () => {
     res.json({ ok: true });
   });
 
-  // Follow graph — follow, unfollow, and both connection lists.
-  app.post('/api/users/:username/follow', requireSiteUser, (req, res) => {
-    const target = getUserByUsername(req.params.username);
-    if (!target) throw httpError(404, 'User not found');
-    const viewer = getUserByUsername(currentSiteUser(req));
-    if (!viewer) throw httpError(401, 'Not logged in');
-    if (viewer.id === target.id) throw httpError(400, 'You cannot follow yourself');
-    if (followUser(viewer.id, target.id)) notifyFollow(target.id, viewer.id);
-    res.json({ following: true, followers: followCounts(target.id).followers });
-  });
-
-  app.delete('/api/users/:username/follow', requireSiteUser, (req, res) => {
-    const target = getUserByUsername(req.params.username);
-    if (!target) throw httpError(404, 'User not found');
-    const viewer = getUserByUsername(currentSiteUser(req));
-    if (!viewer) throw httpError(401, 'Not logged in');
-    unfollowUser(viewer.id, target.id);
-    res.json({ following: false, followers: followCounts(target.id).followers });
-  });
-
-  // Signed-in viewers also get a taste-match percent next to each member (first 100 only).
-  const withSimilarity = (req, users) => {
-    const viewer = getUserByUsername(currentSiteUser(req));
-    if (!viewer) return users;
-    return users.map((person, index) => (index < 100 && person.id !== viewer.id ? { ...person, similarity: tasteSimilarity(viewer.id, person.id) } : person));
-  };
-
-  app.get('/api/users/:username/followers', (req, res) => {
-    const row = getUserByUsername(req.params.username);
-    if (!row) throw httpError(404, 'User not found');
-    res.json({ users: withSimilarity(req, listFollowers(row.id)) });
-  });
-
-  app.get('/api/users/:username/following', (req, res) => {
-    const row = getUserByUsername(req.params.username);
-    if (!row) throw httpError(404, 'User not found');
-    res.json({ users: withSimilarity(req, listFollowing(row.id)) });
-  });
+  registerFriendRoutes(app, { requireSiteUser, currentSiteUser, getUserByUsername, writeLimiter, httpError });
+  registerProfileCommentRoutes(app, { requireSiteUser, currentSiteUser, getUserByUsername, writeLimiter, httpError });
 
   // Queue 23: «list matches» — titles the viewer and the people they follow
   // both keep on their lists (any statuses; the view shows whose is where).
@@ -697,7 +677,7 @@ export const createApp = () => {
     const mine = listEntries(viewer.id);
     const mineByType = new Map([['anime', new Map(mine.anime.map((entry) => [entry.slug, entry]))], ['manga', new Map(mine.manga.map((entry) => [entry.slug, entry]))]]);
     const matches = [];
-    for (const friend of listFollowing(viewer.id)) {
+    for (const friend of listFriends(viewer.id)) {
       const theirs = listEntries(friend.id);
       const friendRow = getUserByUsername(friend.username);
       for (const mediaType of ['anime', 'manga']) {
@@ -722,7 +702,7 @@ export const createApp = () => {
   });
 
   // Friends activity feed: the most recent real list activity (new entry,
-  // status / rating / note change) of the people the viewer follows. Notes
+  // status / rating / note change) of accepted friends. Notes
   // are intentionally not included — they stay private.
   app.get('/api/feed', requireSiteUser, (req, res) => {
     const viewer = getUserByUsername(currentSiteUser(req));
@@ -1973,6 +1953,25 @@ app.delete('/api/admin/manga/:slug', requireAdmin, (req, res) => {
   registerPageRoutes(app, { viewerId });
 
   // ---------- Static files ----------
+  app.get('/avatars/:name', (req, res, next) => {
+    const name = path.basename(String(req.params.name || ''));
+    if (!name || name !== req.params.name || !/^user-\d+\.(jpg|png|webp)$/.test(name)) return res.status(404).end();
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.sendFile(path.join(AVATARS_DIR, name), (error) => { if (error) next(); });
+  });
+  app.post('/api/user/avatar', requireSiteUser, writeLimiter, upload.single('avatar'), (req, res) => {
+    if (!req.file) throw httpError(400, 'Choose an image');
+    const ext = detectImageExt(req.file.buffer);
+    if (!ext) throw httpError(400, 'Avatar must be a PNG, JPG or WebP image');
+    const owner = getUserByUsername(currentSiteUser(req));
+    if (!owner) throw httpError(401, 'Not logged in');
+    fs.mkdirSync(AVATARS_DIR, { recursive: true });
+    const fileName = `user-${owner.id}.${ext}`;
+    for (const oldExt of ['jpg', 'png', 'webp']) if (oldExt !== ext) fs.rmSync(path.join(AVATARS_DIR, `user-${owner.id}.${oldExt}`), { force: true });
+    fs.writeFileSync(path.join(AVATARS_DIR, fileName), req.file.buffer);
+    setAvatarPath(owner.id, fileName);
+    res.json({ user: ownUser(getUserByUsername(owner.username)) });
+  });
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
   app.get('/covers/:name', coverResizeHandler(COVERS_DIR));
   app.use('/covers', express.static(COVERS_DIR, { maxAge: '1d' }));

@@ -58,6 +58,15 @@ export const userApi = {
   updateAbout: (about) => request('PUT', '/api/user/me', { about }),
   updatePrivacy: (privacy) => request('PUT', '/api/user/me', { privacy }),
   updateAvatar: (bloom) => request('PUT', '/api/user/me', { avatarColor: bloom }),
+  updateProfileDetails: (payload) => request('PUT', '/api/user/me', payload),
+  uploadAvatar: async (file) => {
+    const form = new FormData();
+    form.append('avatar', file);
+    const response = await fetch('/api/user/avatar', { method: 'POST', credentials: 'same-origin', body: form });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) { const error = new Error(data?.error || response.statusText); error.status = response.status; throw error; }
+    return data;
+  },
   addEntry: (mediaType, slug, status = 'watching', note, rating, progress, extra = {}) => request('PUT', '/api/user/entries', { mediaType, slug, status, ...(note !== undefined ? { note } : {}), ...(rating !== undefined ? { rating } : {}), ...(progress !== undefined ? { progress } : {}), ...extra }),
   removeEntry: (mediaType, slug) => request('DELETE', `/api/user/entries/${mediaType}/${encodeURIComponent(slug)}`),
   notifications: (tab = '', limit = 30) => request('GET', `/api/user/notifications?limit=${limit}${tab ? `&tab=${tab}` : ''}`),
@@ -65,7 +74,11 @@ export const userApi = {
   clearNotifications: (all = false) => request('POST', '/api/user/notifications/clear', { all }),
   notificationPrefs: () => request('GET', '/api/user/notification-prefs'),
   setNotificationPref: (key, enabled) => request('PUT', '/api/user/notification-prefs', { key, enabled }),
-  followList: (username, kind) => request('GET', `/api/users/${encodeURIComponent(username)}/${kind}`),
+  friends: (username) => request('GET', `/api/users/${encodeURIComponent(username)}/friends`),
+  friendRequests: () => request('GET', '/api/user/friend-requests'),
+  friendRequest: (username) => request('POST', `/api/users/${encodeURIComponent(username)}/friend-request`, {}),
+  respondFriendRequest: (username, accept) => request('POST', `/api/users/${encodeURIComponent(username)}/friend-request/respond`, { accept }),
+  removeFriend: (username) => request('DELETE', `/api/users/${encodeURIComponent(username)}/friendship`),
   publicProfile: (username) => request('GET', `/api/users/${encodeURIComponent(username)}`),
   publicProfileEntries: (username, type, { offset = 0, limit = 20, status = '', query = '', sort = 'recent' } = {}) => {
     const params = new URLSearchParams({ type, offset: String(offset), limit: String(limit), sort });
@@ -73,8 +86,9 @@ export const userApi = {
     if (query) params.set('q', query);
     return request('GET', `/api/users/${encodeURIComponent(username)}/entries?${params}`);
   },
-  follow: (username) => request('POST', `/api/users/${encodeURIComponent(username)}/follow`),
-  unfollow: (username) => request('DELETE', `/api/users/${encodeURIComponent(username)}/follow`),
+  profileComments: (username) => request('GET', `/api/users/${encodeURIComponent(username)}/comments`),
+  addProfileComment: (username, body) => request('POST', `/api/users/${encodeURIComponent(username)}/comments`, { body }),
+  deleteProfileComment: (username, id) => request('DELETE', `/api/users/${encodeURIComponent(username)}/comments/${id}`),
   feed: () => request('GET', '/api/feed'),
   // Queue 23: shared titles between the viewer and the users they follow.
   commonLists: () => request('GET', '/api/user/common-lists'),

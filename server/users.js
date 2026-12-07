@@ -18,6 +18,12 @@ export const publicUser = (row) => row && ({
   bloom: Number.parseInt(row.avatar_color, 10) || 12,
   joined: row.created_at,
   joinedAt: new Date(`${row.created_at.replace(' ', 'T')}Z`).toISOString(),
+  avatarUrl: row.avatar_path ? `/avatars/${encodeURIComponent(row.avatar_path)}` : '',
+  gender: row.gender || '',
+  birthday: row.birthday || '',
+  location: row.location || '',
+  lastOnlineAt: row.last_online_at || row.created_at,
+  socialLinks: (() => { try { return JSON.parse(row.social_links || '[]'); } catch { return []; } })(),
 });
 
 // The account owner's own view: the only place the email is exposed.
@@ -32,14 +38,15 @@ export const ownUser = (row) => row && ({
 export const PRIVACY_LEVELS = ['public', 'friends', 'private'];
 
 // May `viewerId` (null = guest) see this member's list of one media type?
-// "friends" = the people the owner follows.
+// "friends" = accepted mutual friendships.
 export const canSeeList = (ownerRow, mediaType, viewerId = null) => {
   const level = (mediaType === 'manga' ? ownerRow.privacy_manga : ownerRow.privacy_anime) || 'public';
   if (level === 'public') return true;
   if (viewerId == null) return false;
   if (viewerId === ownerRow.id) return true;
   if (level === 'private') return false;
-  return Boolean(db.prepare('SELECT 1 AS x FROM follows WHERE follower_id = ? AND following_id = ?').get(ownerRow.id, viewerId));
+  return Boolean(db.prepare("SELECT 1 AS x FROM friendships WHERE status = 'accepted' AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?))")
+    .get(ownerRow.id, viewerId, viewerId, ownerRow.id));
 };
 
 export const SIMILARITY_MIN_SHARED = 8;
@@ -69,8 +76,18 @@ export const setPrivacy = (userId, { anime, manga }) => {
 
 // SQL fragment: entry rows `e` of member `u` that a viewer (bound as ?) may see. Guests pass -1.
 export const VISIBLE_ENTRY_SQL = `(
-  (e.media_type = 'anime' AND (u.privacy_anime = 'public' OR u.id = ? OR (u.privacy_anime = 'friends' AND EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = u.id AND x.following_id = ?))))
-  OR (e.media_type = 'manga' AND (u.privacy_manga = 'public' OR u.id = ? OR (u.privacy_manga = 'friends' AND EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = u.id AND x.following_id = ?))))
+  (e.media_type = 'anime' AND (
+    u.privacy_anime = 'public' OR u.id = ? OR (u.privacy_anime = 'friends' AND EXISTS (
+      SELECT 1 FROM friendships x WHERE x.status = 'accepted' AND
+      ((x.requester_id = u.id AND x.addressee_id = ?) OR (x.requester_id = ? AND x.addressee_id = u.id))
+    ))
+  ))
+  OR (e.media_type = 'manga' AND (
+    u.privacy_manga = 'public' OR u.id = ? OR (u.privacy_manga = 'friends' AND EXISTS (
+      SELECT 1 FROM friendships x WHERE x.status = 'accepted' AND
+      ((x.requester_id = u.id AND x.addressee_id = ?) OR (x.requester_id = ? AND x.addressee_id = u.id))
+    ))
+  ))
 )`;
 
 export const getUserByUsername = (username) => db
@@ -262,49 +279,20 @@ export const deleteEntry = (userId, mediaType, slug) => db
   .prepare('DELETE FROM user_entries WHERE user_id = ? AND media_type = ? AND slug = ?')
   .run(userId, mediaType, slug);
 
-// ---------- Follow graph (queue 15) ----------
-// True only when this call created the follow (so a repeat tap does not notify twice).
-export const followUser = (followerId, followingId) => db
-  .prepare('INSERT INTO follows (follower_id, following_id) VALUES (?, ?) ON CONFLICT DO NOTHING')
-  .run(followerId, followingId).changes > 0;
-
-export const unfollowUser = (followerId, followingId) => {
-  db.prepare('DELETE FROM follows WHERE follower_id = ? AND following_id = ?').run(followerId, followingId);
-};
-
-export const isFollowing = (followerId, followingId) => Boolean(
-  db.prepare('SELECT 1 AS x FROM follows WHERE follower_id = ? AND following_id = ?').get(followerId, followingId),
-);
-
-export const followCounts = (userId) => ({
-  followers: db.prepare('SELECT COUNT(*) AS n FROM follows WHERE following_id = ?').get(userId).n,
-  following: db.prepare('SELECT COUNT(*) AS n FROM follows WHERE follower_id = ?').get(userId).n,
-});
-
-export const listFollowers = (userId) => db
-  .prepare('SELECT u.* FROM follows f JOIN users u ON u.id = f.follower_id WHERE f.following_id = ? ORDER BY f.created_at DESC, u.id DESC')
-  .all(userId)
-  .map(publicUser);
-
-export const listFollowing = (userId) => db
-  .prepare('SELECT u.* FROM follows f JOIN users u ON u.id = f.following_id WHERE f.follower_id = ? ORDER BY f.created_at DESC, u.id DESC')
-  .all(userId)
-  .map(publicUser);
-
 // Friends activity feed: the newest list activity of the people the viewer
-// follows (new entries and status changes surface because upsert re-timestamps
+// has accepted (new entries and status changes surface because upsert re-timestamps
 // nothing — we use added (created_at) plus the entry's last actual write).
 export const friendFeed = (userId, limit = 30) => db.prepare(`
   SELECT u.username, u.avatar_color, e.media_type, e.slug, e.status, e.rating, e.progress, e.updated_at, e.created_at,
     a.title AS item_title
-  FROM follows f
-  JOIN user_entries e ON e.user_id = f.following_id
+  FROM friendships f
+  JOIN user_entries e ON e.user_id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
   JOIN users u ON u.id = e.user_id
   LEFT JOIN anime a ON a.slug = e.slug
-  WHERE f.follower_id = ? AND ${VISIBLE_ENTRY_SQL}
+  WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?) AND ${VISIBLE_ENTRY_SQL}
   ORDER BY COALESCE(NULLIF(e.updated_at, ''), e.created_at) DESC, e.rowid DESC
   LIMIT ?
-`).all(userId, userId, userId, userId, userId, limit).map((row) => ({
+`).all(userId, userId, userId, userId, userId, userId, userId, userId, userId, limit).map((row) => ({
   username: row.username,
   bloom: Number.parseInt(row.avatar_color, 10) || 12,
   mediaType: row.media_type,
@@ -316,16 +304,16 @@ export const friendFeed = (userId, limit = 30) => db.prepare(`
   added: row.created_at,
 }));
 
-// Who among the people the viewer follows has this title on their list (privacy respected), newest first.
+// Which accepted friends have this title on their list (privacy respected), newest first.
 export const friendsOn = (userId, mediaType, slug, limit = 12) => db.prepare(`
   SELECT u.username, u.avatar_color, e.status, e.rating, e.progress
-  FROM follows f
-  JOIN user_entries e ON e.user_id = f.following_id
+  FROM friendships f
+  JOIN user_entries e ON e.user_id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
   JOIN users u ON u.id = e.user_id
-  WHERE f.follower_id = ? AND e.media_type = ? AND e.slug = ? AND ${VISIBLE_ENTRY_SQL}
+  WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?) AND e.media_type = ? AND e.slug = ? AND ${VISIBLE_ENTRY_SQL}
   ORDER BY COALESCE(NULLIF(e.updated_at, ''), e.created_at) DESC
   LIMIT ?
-`).all(userId, mediaType, slug, userId, userId, userId, userId, limit).map((row) => ({
+`).all(userId, userId, userId, mediaType, slug, userId, userId, userId, userId, userId, userId, limit).map((row) => ({
   username: row.username,
   bloom: Number.parseInt(row.avatar_color, 10) || 12,
   status: row.status,
@@ -336,6 +324,15 @@ export const friendsOn = (userId, mediaType, slug, limit = 12) => db.prepare(`
 export const setBio = (userId, bio) => {
   db.prepare('UPDATE users SET bio = ? WHERE id = ?').run(String(bio || '').slice(0, 300), userId);
 };
+
+export const setProfileDetails = (userId, { gender, birthday, location, socialLinks }) => {
+  db.prepare('UPDATE users SET gender = ?, birthday = ?, location = ?, social_links = ? WHERE id = ?')
+    .run(gender, birthday, location, JSON.stringify(socialLinks), userId);
+};
+
+export const markUserOnline = (userId) => db.prepare("UPDATE users SET last_online_at = datetime('now') WHERE id = ? AND (last_online_at = '' OR last_online_at < datetime('now', '-5 minutes'))").run(userId);
+
+export const setAvatarPath = (userId, fileName) => db.prepare('UPDATE users SET avatar_path = ? WHERE id = ?').run(fileName, userId);
 
 export const ABOUT_MAX = 2000;
 // Stored as typed (limited markup); control characters other than newline are dropped.

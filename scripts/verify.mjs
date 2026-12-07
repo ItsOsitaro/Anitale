@@ -3,10 +3,9 @@
 //   2. starts a throw-away server on a free port with a COPY of the database (the live data.db is never opened for writing)
 //   3. runs scripts/regression.mjs against it (pages, search, sign-in, admin tools, security checks)
 //   4. stops the server, deletes the copy, prints PASS/FAIL (exit code 0 / 1)
-// Safety: the test server must never talk to the outside world as the real site. Every variable in server/.env is blanked
-// for it (bot tokens, SMTP, proxy, ...), and the chat/alert settings stored in the database copy are removed.
+// Use isolated databases and exports, skip dotenv and background jobs, and strip chat/alert settings from the database copy.
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import net from 'node:net';
 import os from 'node:os';
@@ -52,28 +51,26 @@ try {
   copy.close();
 } catch (error) { fail(`could not prepare the database copy: ${error.message}`); process.exit(1); }
 
-// Blank everything the real .env would set (dotenv never overrides a variable that already exists).
-const blank = {};
-const envFile = path.join(root, 'server', '.env');
-if (existsSync(envFile)) {
-  for (const line of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
-    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(line);
-    if (m) blank[m[1]] = '';
-  }
-}
+// Keep OS settings needed to spawn Node on Windows and Unix, without inheriting service credentials.
+const osEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+  /^(path|systemroot|windir|systemdrive|temp|tmp|tmpdir|comspec|pathext|lang|lc_all)$/i.test(key)));
 const port = await freePort();
 const adminPass = 'verify-pass-123';
 const env = {
-  ...process.env, ...blank,
+  ...osEnv, ANITALE_DISABLE_DOTENV: '1', ANITALE_EXPORT_DIR: path.join(tmp, 'exports'),
+  AVATARS_DIR: path.join(tmp, 'avatars'),
+  FILLERS_DB_FILE: path.join(tmp, 'fillers.db'),
   NODE_ENV: 'production', PORT: String(port), HOST: '127.0.0.1', DB_FILE: dbCopy, BACKUP_DIR: path.join(tmp, 'backups'),
   TENRAI_DISABLED: '1', ADMIN_USER: 'verify-admin', ADMIN_PASSWORD_HASH: bcrypt.hashSync(adminPass, 4),
   SESSION_SECRET: 'verify-secret', ADMIN_LOGIN_LIMIT: '500', TRUST_PROXY: '', SITE_URL: `http://127.0.0.1:${port}`,
 };
-const server = spawn(process.execPath, ['server/index.js'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+const bootstrap = "import { createApp } from './server/app.js'; createApp().listen(Number(process.env.PORT), process.env.HOST);";
+const server = spawn(process.execPath, ['--input-type=module', '-e', bootstrap], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverLog = '';
 server.stdout.on('data', (d) => { serverLog += d; });
 server.stderr.on('data', (d) => { serverLog += d; });
 const stop = () => { try { server.kill(); } catch { /* already gone */ } };
+const stopped = new Promise((resolve) => server.once('close', resolve));
 process.on('exit', stop);
 
 const base = `http://127.0.0.1:${port}`;
@@ -86,17 +83,19 @@ if (!up) {
   console.error(serverLog.split('\n').slice(-15).join('\n'));
   fail('the test server did not start');
   stop();
+  await stopped;
   rmSync(tmp, { recursive: true, force: true });
   process.exit(1);
 }
 
 step('Regression checks');
-const run = spawn(process.execPath, ['scripts/regression.mjs', base], { cwd: root, env: { ...process.env, SMOKE_ADMIN_USER: 'verify-admin', SMOKE_ADMIN_PASS: adminPass }, stdio: ['ignore', 'pipe', 'inherit'] });
+const run = spawn(process.execPath, ['scripts/regression.mjs', base], { cwd: root, env: { ...osEnv, SMOKE_ADMIN_USER: 'verify-admin', SMOKE_ADMIN_PASS: adminPass }, stdio: ['ignore', 'pipe', 'inherit'] });
 let out = '';
 run.stdout.on('data', (d) => { out += d; });
 const code = await new Promise((resolve) => run.on('close', resolve));
+if (code !== 0 && serverLog.trim()) console.error(serverLog.split('\n').slice(-40).join('\n'));
 stop();
-await new Promise((r) => setTimeout(r, 500));
+await stopped;
 rmSync(tmp, { recursive: true, force: true });
 
 const lines = out.split('\n');

@@ -5,38 +5,26 @@ import { AboutRich } from '@/lib/safe-markup.jsx';
 import { coverUrl, hideBrokenCover } from '@/lib/cover';
 import { formatNumber, formatScore } from '@/lib/digits.js';
 import { useSiteLang } from '@/i18n';
-import FollowListSheet from '../FollowListSheet';
 import ProfileTabs from '../ProfileTabs';
 import { ProfileFavorites } from '../Favorites';
 import { ProfileReviews, RecentActivity, StatusBreakdown } from '../ProfileInsights';
+import { ProfileSidebar } from '../../socialPages.jsx';
 
 const STATUS_ORDER = ['watching', 'completed', 'on_hold', 'planned', 'dropped'];
 
 export default function MobileProfile({
-  onOpenFollows, followSheet, profile, listEntries = [], listTotal = 0, listMedia, listLoading, listFailed,
+  profile, friendState, onFriendStateChange, friends = [], friendCount = 0, profileCounts = {}, isOwner, canComment, viewerName, listEntries = [], listTotal = 0, listMedia, listLoading, listFailed,
   listQuery, listStatus, onListQueryChange, onListStatusChange, onListMediaChange, onListLoadMore, onListRetry,
-  animeBySlug, mangaBySlug, followCounts, reviews = [], favorites, hidden, profileTab, onProfileTabChange, insights,
+  animeBySlug, mangaBySlug, reviews = [], favorites, hidden, profileTab, onProfileTabChange, insights,
 }) {
   const { t, lang } = useSiteLang();
-  const joined = new Date(profile.joinedAt).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB');
   const resolve = (mediaType, slug) => (mediaType === 'manga' ? mangaBySlug : animeBySlug).get(slug);
   const statusLabel = (status, mediaType) => (status === 'watching' && mediaType === 'manga' ? t('status_reading') : t(`status_${status}`));
   const listHidden = Boolean(hidden?.[listMedia]);
 
   return (
     <div className="mprofile">
-      <FollowListSheet username={profile.username} kind={followSheet} onClose={() => onOpenFollows(null)} />
-      <header className="mprofile__identity panel">
-        <span className="mprofile__avatar" aria-hidden="true">{String(profile.username || '؟').trim().charAt(0).toUpperCase()}</span>
-        <div className="mprofile__identity-copy">
-          <h1 className="mprofile__name">{profile.username}</h1>
-          <p className="mprofile__joined"><time dateTime={profile.joinedAt}>{t('dashJoined', { date: joined })}</time></p>
-          <div className="mprofile__follow-counts" aria-label={t('profileSocialCounts')}>
-            <button type="button" disabled={!followCounts.followers} onClick={() => onOpenFollows('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
-            <button type="button" disabled={!followCounts.following} onClick={() => onOpenFollows('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
-          </div>
-        </div>
-      </header>
+      <ProfileSidebar profile={profile} friendState={friendState} onStateChange={onFriendStateChange} friends={friends} friendCount={friendCount} profileCounts={profileCounts} isOwner={isOwner} canComment={canComment} viewerName={viewerName} />
 
       <div className="mdash__stats mprofile__stats" role="list" aria-label={t('profileStats')}>
         <div role="listitem"><strong>{formatNumber(insights.entryCounts.anime, lang)}</strong><span>{t('dashAnimeTab')}</span></div>

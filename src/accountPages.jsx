@@ -8,6 +8,8 @@ import SensitiveToggle from './components/SensitiveToggle.jsx';
 import MessengerLinks from './components/MessengerLinks.jsx';
 import NotificationPrefs from './components/NotificationPrefs.jsx';
 import CalendarLink from './components/CalendarLink.jsx';
+import ProfileSettingsCard from './ProfileSettingsCard.jsx';
+import { IncomingFriendRequests } from './socialPages.jsx';
 
 // Email-based account recovery: a verified email gets a one-hour, single-use
 // link to choose a new password.
@@ -309,6 +311,9 @@ export function AccountSecurityPage() {
       <MessengerLinks />
 
       <CalendarLink />
+
+      <ProfileSettingsCard />
+      <IncomingFriendRequests />
 
       <section className="auth-card" aria-labelledby="prHeading">
         <h1 id="prHeading">{t('privacyHead')}</h1>

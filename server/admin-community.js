@@ -181,7 +181,7 @@ export const register = (app) => {
   app.get('/api/admin/x/users/:username/summary', requireAdmin, (req, res) => {
     const user = db.prepare('SELECT id, email, email_verified_at, banned_until, ban_reason FROM users WHERE username = ? COLLATE NOCASE').get(String(req.params.username || '').trim());
     if (!user) throw httpError(404, 'User not found');
-    const n = (sql) => db.prepare(sql).get(user.id).n;
+    const n = (sql, ...args) => db.prepare(sql).get(...(args.length ? args : [user.id])).n;
     const statuses = {};
     for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM user_entries WHERE user_id = ? GROUP BY status').all(user.id)) statuses[row.status] = row.n;
     res.json({
@@ -190,8 +190,8 @@ export const register = (app) => {
       reviews: n('SELECT COUNT(*) AS n FROM reviews WHERE user_id = ?'),
       recs: n('SELECT COUNT(*) AS n FROM recs WHERE user_id = ?'),
       suggestions: n('SELECT COUNT(*) AS n FROM edit_suggestions WHERE user_id = ?'),
-      followers: n('SELECT COUNT(*) AS n FROM follows WHERE following_id = ?'),
-      following: n('SELECT COUNT(*) AS n FROM follows WHERE follower_id = ?'),
+      friends: n("SELECT COUNT(*) AS n FROM friendships WHERE status = 'accepted' AND (requester_id = ? OR addressee_id = ?)", user.id, user.id),
+      friendRequests: n("SELECT COUNT(*) AS n FROM friendships WHERE status = 'pending' AND addressee_id = ?"),
       statuses,
       // The newest thing the member did on the site (list change, review or suggestion).
       lastActive: db.prepare(`SELECT MAX(t) AS t FROM (

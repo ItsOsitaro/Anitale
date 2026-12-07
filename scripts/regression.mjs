@@ -24,6 +24,16 @@ const call = async (method, path, { body, cookie = '' } = {}) => {
   return { status: res.status, json, text, cookie: setCookie };
 };
 
+const callAvatar = async (path, cookie) => {
+  const form = new FormData();
+  form.append('avatar', new Blob([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0])], { type: 'image/png' }), 'avatar.png');
+  const res = await fetch(`${BASE}${path}`, { method: 'POST', headers: { origin: ORIGIN, ...(cookie ? { cookie } : {}) }, body: form });
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch { /* no JSON body */ }
+  return { status: res.status, json, text };
+};
+
 // ---- pages and static files the site cannot work without
 for (const path of ['/', '/schedule', '/seasonal', '/genres', '/pick', '/search?q=naruto', '/login', '/manifest.webmanifest', '/sw.js', '/robots.txt', '/sitemap.xml']) {
   const res = await call('GET', path);
@@ -86,9 +96,23 @@ if (me) {
   check('calendar feed with an unknown token is 404', (await call('GET', '/api/calendar/nope.ics')).status === 404);
   const bad = await call('POST', '/api/user/anilist-list', { cookie: me, body: { username: 'bad name!' } });
   check('AniList import rejects a bad username', bad.status === 400, `status ${bad.status}`);
+  const profileSave = await call('PUT', '/api/user/me', { cookie: me, body: { gender: 'unspecified', birthday: '2000-02-29', location: 'Tehran', socialLinks: [{ label: 'Site', url: 'https://example.com' }] } });
+  const publicProfile = await call('GET', `/api/users/${name}`);
+  check('profile details save and appear publicly', profileSave.status === 200 && publicProfile.json?.user?.birthday === '2000-02-29' && publicProfile.json.user.location === 'Tehran' && publicProfile.json.user.socialLinks?.[0]?.url === 'https://example.com');
+  check('non-HTTPS profile links are rejected', (await call('PUT', '/api/user/me', { cookie: me, body: { socialLinks: [{ label: 'Unsafe', url: 'http://example.com' }] } })).status === 400);
+  check('invalid profile dates are rejected', (await call('PUT', '/api/user/me', { cookie: me, body: { birthday: '2026-02-30' } })).status === 400);
+  const avatar = await callAvatar('/api/user/avatar', me);
+  const avatarUrl = avatar.json?.user?.avatarUrl;
+  check('avatar upload returns a public image path', avatar.status === 200 && /^\/avatars\/user-\d+\.png$/.test(avatarUrl || ''), `status ${avatar.status}`);
+  check('uploaded avatar is served', avatarUrl && (await call('GET', avatarUrl)).status === 200);
+  const comment = await call('POST', `/api/users/${name}/comments`, { cookie: me, body: { body: 'A profile comment from the regression check.' } });
+  check('profile comment posts', comment.status === 201);
+  const comments = await call('GET', `/api/users/${name}/comments`);
+  check('profile comments are publicly readable', comments.status === 200 && comments.json?.comments?.[0]?.body === 'A profile comment from the regression check.');
+  if (comment.json?.id) check('comment author can remove their comment', (await call('DELETE', `/api/users/${name}/comments/${comment.json.id}`, { cookie: me })).status === 200);
 }
 
-// ---- people you follow who have a title (and privacy: a private list never shows)
+// ---- accepted friends who have a title (pending requests never count as friends)
 {
   const mk = async (suffix) => {
     const username = `${name}${suffix}`;
@@ -100,10 +124,17 @@ if (me) {
   const b = await mk('b');
   await call('PUT', '/api/user/entries', { cookie: b.cookie, body: { mediaType: 'anime', slug: sample.slug, status: 'completed', rating: 8 } });
   check('friends-on needs login', (await call('GET', `/api/user/friends-on/anime/${sample.slug}`)).status === 401);
-  check('nobody followed yet', (await call('GET', `/api/user/friends-on/anime/${sample.slug}`, { cookie: a.cookie })).json?.items?.length === 0);
-  await call('POST', `/api/users/${b.username}/follow`, { cookie: a.cookie });
+  const noFriends = await call('GET', `/api/user/friends-on/anime/${sample.slug}`, { cookie: a.cookie });
+  check('no accepted friends yet', noFriends.status === 200 && noFriends.json?.items?.length === 0, `status ${noFriends.status}`);
+  await call('POST', `/api/users/${b.username}/friend-request`, { cookie: a.cookie, body: {} });
+  await call('POST', `/api/users/${b.username}/friend-request`, { cookie: a.cookie, body: {} });
+  check('pending request does not reveal friend in list', (await call('GET', `/api/users/${a.username}/friends`)).json?.total === 0);
+  check('duplicate pending requests stay a single request', (await call('GET', '/api/user/friend-requests', { cookie: b.cookie })).json?.requests?.filter((x) => x.username === a.username).length === 1);
+  check('pending friendship does not unlock friends-only list', (await call('PUT', '/api/user/me', { cookie: b.cookie, body: { privacy: { anime: 'friends' } } })).status === 200 && (await call('GET', `/api/users/${b.username}/entries?type=anime`, { cookie: a.cookie })).json?.hidden === true);
+  await call('POST', `/api/users/${a.username}/friend-request/respond`, { cookie: b.cookie, body: { accept: true } });
+  check('accepted request appears in both friends lists', (await call('GET', `/api/users/${a.username}/friends`)).json?.friends?.some((x) => x.username === b.username) && (await call('GET', `/api/users/${b.username}/friends`)).json?.friends?.some((x) => x.username === a.username));
   const seen = await call('GET', `/api/user/friends-on/anime/${sample.slug}`, { cookie: a.cookie });
-  check('followed member with the title is listed', seen.json?.items?.[0]?.username === b.username && seen.json.items[0].rating === 8);
+  check('accepted friend with the title is listed', seen.status === 200 && seen.json?.items?.[0]?.username === b.username && seen.json.items[0].rating === 8, `status ${seen.status}`);
   await call('PUT', '/api/user/me', { cookie: b.cookie, body: { privacy: { anime: 'private' } } });
   const hidden = await call('GET', `/api/user/friends-on/anime/${sample.slug}`, { cookie: a.cookie });
   // together: b loved the sample title and a does not have it -> a sees it (while b's list is public)
@@ -233,11 +264,11 @@ if (admin) {
       check('the author hears that the review was helpful', helpful?.count === 1 && helpful.actor?.username === ua && helpful.slug === sample.slug, JSON.stringify(helpful));
       await call('DELETE', `/api/user/reviews/${rv.id}/helpful`, { cookie: loginA.cookie });
       check('taking the vote back removes the notification', !(await inboxOf(loginB.cookie)).items.some((n) => n.kind === 'review_helpful'));
-      await call('POST', `/api/users/${ub}/follow`, { cookie: loginA.cookie });
-      await call('POST', `/api/users/${ub}/follow`, { cookie: me });
-      const follows = (await inboxOf(loginB.cookie)).items.filter((n) => n.kind === 'follow');
-      check('followers in one day merge into one row', follows.length === 1 && follows[0].count === 2 && follows[0].ids.length === 2, JSON.stringify(follows));
-      check('the social tab holds follows, the results tab does not', (await inboxOf(loginB.cookie, 'social')).items.some((n) => n.kind === 'follow') && (await inboxOf(loginB.cookie, 'results')).items.length === 0);
+      await call('POST', `/api/users/${ub}/friend-request`, { cookie: loginA.cookie, body: {} });
+      await call('POST', `/api/users/${ub}/friend-request`, { cookie: me, body: {} });
+      const friendRequests = (await inboxOf(loginB.cookie)).items.filter((n) => n.kind === 'friend_request');
+      check('friend requests notify the recipient without creating duplicates', friendRequests.length === 2 && friendRequests.every((n) => n.count === 1), JSON.stringify(friendRequests));
+      check('the social tab holds friend requests, the results tab does not', (await inboxOf(loginB.cookie, 'social')).items.some((n) => n.kind === 'friend_request') && (await inboxOf(loginB.cookie, 'results')).items.length === 0);
       check('the results tab holds the report answer', (await inboxOf(loginA.cookie, 'results')).items.some((n) => n.kind === 'report_result') && !(await inboxOf(loginA.cookie, 'social')).items.some((n) => n.kind === 'report_result'));
       // a rejected edit suggestion reaches its author with the reason
       const sg = await call('POST', '/api/user/suggestions', { cookie: loginA.cookie, body: { mediaType: 'anime', slug: sample.slug, kind: 'report', text: 'regression suggestion about a mistake' } });

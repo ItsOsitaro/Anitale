@@ -71,18 +71,18 @@ if (!db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('notification_state
 
 // What a member can switch (the settings page lists exactly these). `episode` is the "an episode of something you are
 // watching aired" alert: the bell's "airing today" block and the Telegram / Bale message.
-export const PREF_KEYS = ['episode', 'sequel', 'follow', 'friend_review', 'helpful', 'results'];
+export const PREF_KEYS = ['episode', 'sequel', 'friend_request', 'friend_accepted', 'friend_review', 'helpful', 'results'];
 const PREF_OF = {
-  follow: 'follow', friend_review: 'friend_review', sequel_airing: 'sequel',
+  friend_request: 'friend_request', friend_accepted: 'friend_accepted', friend_review: 'friend_review', sequel_airing: 'sequel',
   review_helpful: 'helpful', rec_helpful: 'helpful', report_result: 'results', suggestion_result: 'results',
 };
 // Tabs of the notifications page.
 const TABS = {
   titles: ['sequel_airing'],
-  social: ['follow', 'friend_review', 'review_helpful', 'rec_helpful'],
+  social: ['friend_request', 'friend_accepted', 'friend_review', 'review_helpful', 'rec_helpful'],
   results: ['report_result', 'suggestion_result'],
 };
-const GROUPED = new Set(['follow', 'review_helpful', 'rec_helpful']);
+const GROUPED = new Set(['review_helpful', 'rec_helpful']);
 
 export const getPrefs = (userId) => {
   const prefs = Object.fromEntries(PREF_KEYS.map((key) => [key, true]));
@@ -105,14 +105,13 @@ const put = (userId, kind, actorId, mediaType, slug, ref) => {
 export const notifyReportResult = (userId, reportId) => put(userId, 'report_result', null, null, null, `rep:${reportId}`);
 export const notifySuggestionResult = (userId, suggestionId, mediaType, slug) => put(userId, 'suggestion_result', null, mediaType, slug, `sg:${suggestionId}`);
 
-export const notifyFollow = (targetId, followerId) => {
-  if (targetId !== followerId) put(targetId, 'follow', followerId, null, null, `f:${followerId}`);
-};
+export const notifyFriendRequest = (targetId, requesterId) => put(targetId, 'friend_request', requesterId, null, null, `fr:${requesterId}:${targetId}:${Date.now()}`);
+export const notifyFriendAccepted = (requesterId, accepterId) => put(requesterId, 'friend_accepted', accepterId, null, null, `fa:${requesterId}:${accepterId}:${Date.now()}`);
 
-// Everyone who follows the reviewer hears about a new review (capped for safety).
+// Accepted friends hear about a new review (capped for safety).
 export const notifyFollowersOfReview = (reviewerId, mediaType, slug) => {
-  const followers = db.prepare('SELECT follower_id FROM follows WHERE following_id = ? LIMIT 500').all(reviewerId);
-  for (const { follower_id: id } of followers) put(id, 'friend_review', reviewerId, mediaType, slug, `r:${reviewerId}:${mediaType}:${slug}`);
+  const friends = db.prepare("SELECT CASE WHEN requester_id = ? THEN addressee_id ELSE requester_id END AS user_id FROM friendships WHERE status = 'accepted' AND (requester_id = ? OR addressee_id = ?) LIMIT 500").all(reviewerId, reviewerId, reviewerId);
+  for (const { user_id: id } of friends) put(id, 'friend_review', reviewerId, mediaType, slug, `r:${reviewerId}:${mediaType}:${slug}`);
 };
 
 // Someone found a review / suggestion of yours helpful (and taking the vote back removes the notification again).
@@ -151,7 +150,7 @@ const detailsOf = (row) => {
 
 const stamp = (value) => Date.parse(`${String(value).replace(' ', 'T')}Z`);
 
-// Rows (newest first) -> display groups. Only follow / helpful events are merged, per kind and target, within 24 hours.
+// Rows (newest first) -> display groups. Helpful events merge per kind and target within 24 hours.
 const group = (rows) => {
   const out = [];
   for (const row of rows) {
@@ -170,7 +169,7 @@ const shapeGroup = (g) => {
   const row = g.rows[0];
   const actors = [];
   for (const r of g.rows) {
-    if (r.actor_name && !actors.some((a) => a.username === r.actor_name)) actors.push({ username: r.actor_name, bloom: Number.parseInt(r.actor_color, 10) || bloomFor(r.actor_name) });
+    if (r.actor_name && !actors.some((a) => a.username === r.actor_name)) actors.push({ username: r.actor_name, bloom: Number.parseInt(r.actor_color, 10) || bloomFor(r.actor_name), avatarUrl: r.actor_avatar ? `/avatars/${encodeURIComponent(r.actor_avatar)}` : '' });
   }
   return {
     id: row.id,
@@ -195,14 +194,14 @@ export const listNotifications = (userId, { limit = 30, tab = '' } = {}) => {
   const kinds = TABS[tab] || null;
   const max = Math.min(200, Math.max(1, limit));
   const rows = db.prepare(`
-    SELECT n.*, a.username AS actor_name, a.avatar_color AS actor_color
+    SELECT n.*, a.username AS actor_name, a.avatar_color AS actor_color, a.avatar_path AS actor_avatar
     FROM notifications n LEFT JOIN users a ON a.id = n.actor_id
-    WHERE n.user_id = ? ${kinds ? `AND n.kind IN (${kinds.map(() => '?').join(',')})` : ''}
+    WHERE n.user_id = ? AND n.kind <> 'follow' ${kinds ? `AND n.kind IN (${kinds.map(() => '?').join(',')})` : ''}
     ORDER BY n.created_at DESC, n.id DESC LIMIT ?
   `).all(userId, ...(kinds || []), max * 6);
   const groups = group(rows);
   // Unread counts groups, not rows: five "helpful" votes on one review are one thing to look at.
-  const unread = group(db.prepare('SELECT * FROM notifications WHERE user_id = ? AND read_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 300').all(userId)).length;
+  const unread = group(db.prepare("SELECT * FROM notifications WHERE user_id = ? AND kind <> 'follow' AND read_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 300").all(userId)).length;
   return { unread, total: groups.length, items: groups.slice(0, max).map(shapeGroup) };
 };
 

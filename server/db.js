@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 export const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = path.resolve(SERVER_DIR, '..');
 export const COVERS_DIR = path.join(ROOT_DIR, 'public', 'covers');
+export const AVATARS_DIR = process.env.AVATARS_DIR || path.join(ROOT_DIR, 'public', 'avatars');
 export const TMP_DIR = path.join(SERVER_DIR, 'tmp');
 
 // Node's built-in SQLite (>= 22.13, no native module).
@@ -101,6 +102,43 @@ CREATE TABLE IF NOT EXISTS user_entries (
   PRIMARY KEY (user_id, media_type, slug)
 );
 CREATE INDEX IF NOT EXISTS idx_entries_user ON user_entries(user_id);
+`);
+
+// Profile fields and last-seen data. Existing follow rows are intentionally
+// retained but are not migrated into friendship relationships.
+for (const [name, ddl] of [
+  ['avatar_path', "TEXT NOT NULL DEFAULT ''"], ['gender', "TEXT NOT NULL DEFAULT ''"],
+  ['birthday', 'TEXT NOT NULL DEFAULT \'\''], ['location', "TEXT NOT NULL DEFAULT ''"],
+  ['last_online_at', "TEXT NOT NULL DEFAULT ''"], ['social_links', "TEXT NOT NULL DEFAULT '[]'"],
+]) {
+  if (!db.prepare("SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?").get(name).n) {
+    db.exec(`ALTER TABLE users ADD COLUMN ${name} ${ddl}`);
+  }
+}
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS friendships (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  addressee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'rejected')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (requester_id <> addressee_id),
+  UNIQUE (requester_id, addressee_id)
+);
+CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships(addressee_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_friendships_requester ON friendships(requester_id, status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_friendships_pair ON friendships (min(requester_id, addressee_id), max(requester_id, addressee_id));
+
+CREATE TABLE IF NOT EXISTS profile_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_profile_comments_profile ON profile_comments(profile_id, id DESC);
 `);
 
 // Migration for databases created before the airing-day schedule existed.

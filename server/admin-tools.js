@@ -239,8 +239,8 @@ export const registerAdminTools = (app) => {
       suggestions: all('SELECT media_type AS mediaType, slug_a AS slugA, slug_b AS slugB, body, created_at AS createdAt FROM recs WHERE user_id = ?', u.id),
       stacks,
       favorites: all('SELECT kind, ref, name FROM favorites WHERE user_id = ?', u.id),
-      following: all('SELECT x.username FROM follows f JOIN users x ON x.id = f.following_id WHERE f.follower_id = ?', u.id).map((r) => r.username),
-      followers: all('SELECT x.username FROM follows f JOIN users x ON x.id = f.follower_id WHERE f.following_id = ?', u.id).map((r) => r.username),
+      friends: all("SELECT x.username FROM friendships f JOIN users x ON x.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?)", u.id, u.id, u.id).map((r) => r.username),
+      friendRequests: all("SELECT x.username, f.requester_id = ? AS incoming FROM friendships f JOIN users x ON x.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END WHERE f.status = 'pending' AND (f.requester_id = ? OR f.addressee_id = ?)", u.id, u.id, u.id, u.id).map((r) => ({ username: r.username, incoming: Boolean(r.incoming) })),
       reportsSent: all('SELECT kind, ref, reason, status, created_at AS createdAt FROM content_reports WHERE user_id = ?', u.id),
     };
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

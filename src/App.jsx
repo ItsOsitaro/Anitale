@@ -31,6 +31,7 @@ import {
 } from './sectionData.js';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import NotificationsSheet from '@/components/NotificationsSheet';
+import { FriendsPage } from './socialPages.jsx';
 import AccountMenu from '@/components/AccountMenu.jsx';
 import { useNotifications } from '@/hooks/use-notifications';
 import { useAiringAlerts } from '@/hooks/use-airing-alerts';
@@ -1630,6 +1631,7 @@ function AppRoutes({ theme, onThemeChange, catalogStatus, onRetryCatalog }) {
         <Route path="/dashboard/list" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><UserListPage /></WithHeader>} />
         <Route path="/dashboard" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><UserDashboard /></WithHeader>} />
         <Route path="/user/:username" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><UserPublicProfile /></WithHeader>} />
+        <Route path="/user/:username/friends" element={<WithHeader theme={theme} onThemeChange={onThemeChange}><FriendsPage /></WithHeader>} />
         <Route path="*" element={<SectionPage theme={theme} onThemeChange={onThemeChange} />} />
       </Routes>
     </Suspense>

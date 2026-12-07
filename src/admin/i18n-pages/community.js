@@ -29,7 +29,7 @@ export default {
     uGenerate: 'Generate', uVerified: 'Verified', uUnverified: 'Not verified', uNoEmail: 'No email',
     uRenameConfirm: 'Rename "{from}" to "{to}"? Their profile link will change.', uDeleteLists: 'Their {n} list entries will be removed too.',
     uRemoveEntryConfirm: 'Remove "{slug}" from this list?', uEntrySearch: 'Filter titles…',
-    uSumReviews: 'Reviews', uSumRecs: 'Recommendations', uSumSuggestions: 'Suggestions', uSumFollowers: 'Followers', uSumFollowing: 'Following',
+    uSumReviews: 'Reviews', uSumRecs: 'Recommendations', uSumSuggestions: 'Suggestions', uSumFriends: 'Friends', uSumFriendRequests: 'Pending friend requests',
     uNameRule: 'Username: 3–24 letters, digits, _ or -.', uPassRule: 'Password: at least {n} characters.',
   },
   fa: {
@@ -61,7 +61,7 @@ export default {
     uGenerate: 'ساخت', uVerified: 'تأییدشده', uUnverified: 'تأییدنشده', uNoEmail: 'بدون ایمیل',
     uRenameConfirm: 'نام «{from}» به «{to}» عوض شود؟ نشانی پروفایل او هم تغییر می‌کند.', uDeleteLists: '{n} مورد فهرست او هم پاک می‌شود.',
     uRemoveEntryConfirm: '«{slug}» از این فهرست برداشته شود؟', uEntrySearch: 'فیلتر عنوان‌ها…',
-    uSumReviews: 'نظرها', uSumRecs: 'پیشنهادها', uSumSuggestions: 'پیشنهاد ویرایش', uSumFollowers: 'دنبال‌کننده', uSumFollowing: 'دنبال‌شونده',
+    uSumReviews: 'نظرها', uSumRecs: 'پیشنهادها', uSumSuggestions: 'پیشنهاد ویرایش', uSumFriends: 'دوستان', uSumFriendRequests: 'درخواست‌های در انتظار',
     uNameRule: 'نام کاربری: ۳ تا ۲۴ حرف انگلیسی، رقم، _ یا -.', uPassRule: 'گذرواژه: حداقل {n} نویسه.',
   },
 };

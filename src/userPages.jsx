@@ -7,7 +7,6 @@ import { useSiteLang } from './i18n.js';
 import { useCatalog, useEnsureTitles, useMangaCatalog, withMangaImages } from './catalog-context.jsx';
 import { mediaHref } from './catalog.js';
 import { useUser, userApi } from './user.jsx';
-import FollowListSheet from '@/components/FollowListSheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import MobileDashboard from '@/components/mobile/MobileDashboard';
@@ -24,6 +23,7 @@ import { AboutRich } from '@/lib/safe-markup.jsx';
 import { ProfileReviews, RecentActivity, StatusBreakdown } from '@/components/ProfileInsights';
 import AiringAlertList from '@/components/AiringAlertList';
 import { useAiringAlerts } from '@/hooks/use-airing-alerts';
+import { ProfileSidebar } from './socialPages.jsx';
 
 export const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,24}$/;
 
@@ -524,9 +524,8 @@ export function UserListPage() {
 
 // ---------- Public profile ----------
 
-// Friends activity feed (queue 15): the newest real list activity of the
-// people the visitor follows. Notes stay private; only status / rating shows.
-// Queue 23: titles the viewer and the followed users share on their lists.
+// Friends activity feed: latest list activity of accepted friends. Notes stay private.
+// Queue 23: titles the viewer and accepted friends share on their lists.
 export function ListMatches() {
   const { lang, t } = useSiteLang();
   const user = useUser();
@@ -633,6 +632,7 @@ export function UserPublicProfile() {
   const { username = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
+  const { me } = useUser();
   const [data, setData] = useState(null);
   const [listPage, setListPage] = useState({ mediaType: '', entries: [], total: 0, loading: false, failed: false });
   const [notFound, setNotFound] = useState(false);
@@ -643,7 +643,6 @@ export function UserPublicProfile() {
   const listSort = 'recent';
   const [listReload, setListReload] = useState(0);
   const listRequestKey = `${username}:${listTab}:${listStatus}:${listSort}:${listQuery}`;
-  const [followSheet, setFollowSheet] = useState(null); // 'followers' | 'following' | null
   const requestedTab = searchParams.get('tab');
   const profileTab = ['overview', 'list', 'activity', 'favorites', 'reviews', 'about'].includes(requestedTab) ? requestedTab : 'overview';
   const ProfileMain = isMobile ? 'div' : 'main';
@@ -734,15 +733,25 @@ export function UserPublicProfile() {
   const { user: profile } = data;
   const insights = data.summary;
   const listEntries = listPage.mediaType === listTab ? listPage.entries : [];
-  const followCounts = { followers: data.followers ?? 0, following: data.following ?? 0 };
+  const isOwner = me?.username?.toLowerCase() === profile.username.toLowerCase();
+  const updateFriendState = (next) => {
+    setData((current) => current ? { ...current, friendState: next } : current);
+    userApi.publicProfile(username).then(setData).catch(() => {});
+  };
 
   if (isMobile) {
     return (
       <>
       <MobileProfile
-        onOpenFollows={setFollowSheet}
-        followSheet={followSheet}
         profile={profile}
+        friendState={data.friendState}
+        onFriendStateChange={updateFriendState}
+        friends={data.friends || []}
+        friendCount={data.friendCount || 0}
+        profileCounts={data.profileCounts || {}}
+        isOwner={isOwner}
+        canComment={Boolean(me)}
+        viewerName={me?.username || ''}
         listEntries={listEntries}
         listTotal={listPage.total}
         listMedia={listTab}
@@ -758,7 +767,6 @@ export function UserPublicProfile() {
         onListRetry={retryList}
         animeBySlug={animeBySlug}
         mangaBySlug={mangaBySlug}
-        followCounts={followCounts}
         reviews={data.reviews || []}
         favorites={data.favorites}
         hidden={data.hidden}
@@ -771,29 +779,8 @@ export function UserPublicProfile() {
 
   return (
     <main className="profile-shell">
-      <FollowListSheet username={profile.username} kind={followSheet} onClose={() => setFollowSheet(null)} />
       <div className="profile-layout">
-      <aside className="profile-sidebar" aria-label={t('profileOf', { username: profile.username })}>
-      <section className="profile-banner" style={{ '--bloom': profile.bloom ?? 12 }}>
-        <div className="profile-banner__identity">
-          <Avatar name={profile.username} bloom={profile.bloom} size="lg" />
-          <div className="profile-id-copy">
-            <h1>{profile.username}</h1>
-            <p className="profile-id-copy__joined"><time dateTime={profile.joinedAt}>{t('dashJoined', { date: new Date(profile.joinedAt).toLocaleDateString(lang === 'fa' ? 'fa-IR' : 'en-GB') })}</time></p>
-            <div className="profile-follow-counts">
-              <button type="button" disabled={!followCounts.followers} onClick={() => setFollowSheet('followers')}><strong>{formatNumber(followCounts.followers, lang)}</strong> {t('followersLabel')}</button>
-              <button type="button" disabled={!followCounts.following} onClick={() => setFollowSheet('following')}><strong>{formatNumber(followCounts.following, lang)}</strong> {t('followingLabel')}</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="profile-sidebar__links panel" aria-label={t('profileSections')}>
-        {[[ 'overview', 'profileOverview' ], [ 'list', 'profileLists' ], [ 'activity', 'dbTabActivity' ], [ 'favorites', 'favoritesLabel' ], [ 'reviews', 'reviewsTitle' ], [ 'about', 'dbTabAbout' ]].map(([tab, key]) => (
-          <button key={tab} type="button" aria-current={profileTab === tab ? 'page' : undefined} onClick={() => onProfileTabChange(tab)}>{t(key)}</button>
-        ))}
-      </section>
-      </aside>
+      <ProfileSidebar profile={profile} friendState={data.friendState} onStateChange={updateFriendState} friends={data.friends || []} friendCount={data.friendCount || 0} profileCounts={data.profileCounts || {}} isOwner={isOwner} canComment={Boolean(me)} viewerName={me?.username || ''} />
 
       <div className="profile-main">
       <div className="dash-stats profile-stats" role="list">

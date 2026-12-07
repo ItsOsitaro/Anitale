@@ -205,8 +205,8 @@ export default function SiteUsers() {
                   <span className="adm-chip">{t('uSumReviews')}: {num(summary.reviews, lang)}</span>
                   <span className="adm-chip">{t('uSumRecs')}: {num(summary.recs, lang)}</span>
                   <span className="adm-chip">{t('uSumSuggestions')}: {num(summary.suggestions, lang)}</span>
-                  <span className="adm-chip">{t('uSumFollowers')}: {num(summary.followers, lang)}</span>
-                  <span className="adm-chip">{t('uSumFollowing')}: {num(summary.following, lang)}</span>
+                  <span className="adm-chip">{t('uSumFriends')}: {num(summary.friends, lang)}</span>
+                  <span className="adm-chip">{t('uSumFriendRequests')}: {num(summary.friendRequests, lang)}</span>
                   {Object.entries(summary.statuses || {}).map(([status, n]) => <span key={status} className="adm-chip cm-status">{statusLabel(status)}: {num(n, lang)}</span>)}
                   {summary.email
                     ? <span className={`adm-chip ${summary.emailVerified ? 'is-ok' : 'is-bad'}`} dir="ltr">{summary.email} · {summary.emailVerified ? t('uVerified') : t('uUnverified')}</span>

@@ -119,6 +119,16 @@ export const siteProfileInput = z.object({
   bio: text(300),
   avatarColor: z.number().refine((value) => [8, 342, 276, 208, 168, 96].includes(value), 'Invalid avatar color').optional(),
   about: z.string().max(2000).optional(),
+  gender: z.enum(['', 'female', 'male', 'nonbinary', 'unspecified']).optional(),
+  birthday: z.string().refine((value) => {
+    if (value === '') return true;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  }).optional(),
+  location: z.string().trim().max(100).optional(),
+  socialLinks: z.array(z.object({ label: z.string().trim().min(1).max(40), url: z.string().url().max(500).refine((value) => { try { return new URL(value).protocol === 'https:'; } catch { return false; } }) })).max(5).optional(),
   privacy: z.object({ anime: z.enum(['public', 'friends', 'private']).optional(), manga: z.enum(['public', 'friends', 'private']).optional() }).optional(),
 });
 // Admin site-user management: create fully, or patch any subset (rename /
