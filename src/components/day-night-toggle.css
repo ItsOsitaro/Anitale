@@ -285,10 +285,13 @@
 .dnt *::before,
 .dnt *::after {
     animation: none !important;
-    transition-duration: 200ms !important;
+    transition-property: color, background-color, border-color, opacity, box-shadow, fill, stroke !important;
+    transition-duration: 120ms !important;
     transition-delay: 0ms !important;
     transition-timing-function: ease !important;
   }
+  .dnt .toggle:hover,
+  .dnt .toggle:active { transform: none !important; }
 }
 
 .dnt.preload *,

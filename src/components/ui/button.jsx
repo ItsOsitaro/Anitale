@@ -3,12 +3,12 @@ import { cva } from "class-variance-authority";
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center !rounded-[var(--radius-control)] rounded-full border border-transparent bg-clip-padding text-sm leading-(--leading-control) font-medium whitespace-nowrap shadow-none transition-all duration-150 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center !rounded-[var(--radius-control)] rounded-full border border-transparent bg-clip-padding text-sm leading-(--leading-control) font-medium whitespace-nowrap shadow-none transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-[160ms] ease-[var(--ease-out)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 motion-reduce:active:transform-none",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[var(--shadow-control)] hover:bg-primary/80 active:[transform:scale(0.95)] active:!shadow-[var(--shadow-press)] active:not-aria-[haspopup]:bg-primary/70",
+          "bg-primary text-primary-foreground shadow-[var(--shadow-control)] hover:bg-primary/80 active:[transform:scale(0.97)] active:!shadow-[var(--shadow-press)] active:not-aria-[haspopup]:bg-primary/70",
         outline:
           "!rounded-[var(--radius-control)] !border-[var(--control-border)] border-[var(--control-border)] !bg-[var(--control)] bg-[var(--control)] text-[var(--foreground)] !shadow-[var(--shadow-control)] shadow-[var(--shadow-control)] hover:bg-muted hover:text-foreground active:not-aria-[haspopup]:bg-muted/80 aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:

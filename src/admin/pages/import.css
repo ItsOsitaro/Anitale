@@ -29,7 +29,7 @@
 .imp-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .imp-meter { display: flex; align-items: center; gap: 10px; margin-block: 10px 4px; }
 .imp-meter-bar { position: relative; flex: 1; height: 10px; border-radius: var(--r-full); background: var(--panel-2); border: 1px solid var(--line-2); overflow: hidden; }
-.imp-meter-bar::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--done, 0%); background: var(--accent); border-radius: var(--r-full); transition: width .3s ease; }
+.imp-meter-bar::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--done, 0%); background: var(--accent); border-radius: var(--r-full); }
 .imp-meter-bar.is-wait::after { background: var(--warn); }
 .imp-meter span { font-size: .82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .imp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-block: 10px; }

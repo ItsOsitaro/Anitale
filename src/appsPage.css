@@ -199,7 +199,6 @@
 }
 
 .ssp-btn-primary:hover {
-  transform: translateY(-1px);
   filter: brightness(1.06);
   box-shadow: 0 14px 34px rgba(245, 107, 51, 0.36);
 }
@@ -567,7 +566,6 @@
 
 .ssp-media-card:hover,
 .ssp-media-card.is-playing {
-  transform: translateY(-2px);
   border-color: var(--win-accent);
 }
 
@@ -841,7 +839,6 @@
 }
 
 .ssp-bento-card:hover {
-  transform: translateY(-3px);
   border-color: rgba(242, 103, 58, 0.45);
 }
 
@@ -1235,5 +1232,21 @@
   .ssp-badges-showcase,
   .ssp-hotkeys {
     grid-template-columns: 1fr;
+  }
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .ssp-btn-primary:hover { transform: translateY(-1px); }
+  .ssp-media-card:hover { transform: translateY(-2px); }
+  .ssp-bento-card:hover { transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssp-root .ssp-btn-primary:hover,
+  .ssp-root .ssp-media-card:hover,
+  .ssp-root .ssp-media-card.is-playing,
+  .ssp-root .ssp-bento-card:hover {
+    transform: none !important;
   }
 }
