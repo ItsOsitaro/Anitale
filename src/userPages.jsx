@@ -296,6 +296,7 @@ function AiringToday() {
 export function UserDashboard() {
   const { lang, t } = useSiteLang();
   const isMobile = useIsMobile();
+  const user = useUser();
   const { animeBySlug, mangaBySlug } = useEntryCatalogs();
   useEnsureTitles('anime', user.entries.anime.map((entry) => entry.slug));
   useEnsureTitles('manga', user.entries.manga.map((entry) => entry.slug));
